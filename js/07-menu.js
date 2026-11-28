@@ -3166,7 +3166,7 @@ function PlanillaDelDia({
     fiado = num(datos.fiado),
     retenciones = num(datos.retenciones);
   const sobrante = efectivo - (totalVentaPlata - fiado); // retenciones es informativo, no afecta el sobrante
-  const ganancia = cobEfectivo - totalVentaLlenar - totalGastos + cobTransNeto;
+  const ganancia = cobEfectivoConExtra - totalVentaLlenar - totalGastos + cobTransNetoConExtra;
   // Gasto vehiculo estimado de HOY (segun los km reales recorridos) y la
   // ganancia real que quedaria despues de descontarlo -- pedido de
   // Guillermo, 19/11/2026, para verlo aca mismo al cerrar el dia sin tener
