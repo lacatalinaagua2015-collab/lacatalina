@@ -177,6 +177,10 @@ function nombreMesLegible(mesKey) {
   const [y, m] = mesKey.split("-").map(Number);
   return new Date(y, m - 1, 1).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
 }
+function nombreSoloMes(mesKey) {
+  const [y, m] = mesKey.split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString("es-AR", { month: "long" });
+}
 
 // ── Pantalla principal ────────────────────────────────────────────────
 function GananciaNetaScreen({ ventas, clientes, costosVehiculo, casaUbicacion, zonasReparto, onVolver, onConfigurar }) {
@@ -208,17 +212,46 @@ function GananciaNetaScreen({ ventas, clientes, costosVehiculo, casaUbicacion, z
 
   const sinConfigurar = !costosVehiculo || !costosVehiculo.length;
 
+  // ── Traer lo archivado (ventas más viejas que la ventana local, ya
+  //    movidas a Firebase por la limpieza automática de 14-app.js) — pedido
+  //    de Guillermo (30/11/2026): poder ver meses/años viejos en esta
+  //    pantalla aunque ya no estén en el dispositivo. Se trae UNA sola vez
+  //    por apertura de pantalla (todos los docs de archivo_ventas, que son
+  //    pocos — uno cada vez que corrió la limpieza) y se cachea en memoria.
+  const [archivoVentas, setArchivoVentas] = React.useState(null);
+  const [cargandoArchivo, setCargandoArchivo] = React.useState(false);
+  React.useEffect(() => {
+    if (archivoVentas !== null || !window.db) return;
+    setCargandoArchivo(true);
+    window.db.collection("archivo_ventas").get().then(snap => {
+      const todas = [];
+      snap.forEach(doc => {
+        const d = doc.data() && doc.data().d;
+        if (Array.isArray(d)) todas.push(...d);
+      });
+      setArchivoVentas(todas);
+    }).catch(e => {
+      console.warn("No se pudo traer el archivo de ventas:", e);
+      setArchivoVentas([]);
+    }).finally(() => setCargandoArchivo(false));
+  }, []);
+  const ventasConArchivo = React.useMemo(() => {
+    if (!archivoVentas || !archivoVentas.length) return ventas;
+    const idsLocales = new Set(ventas.map(v => String(v.id)));
+    return ventas.concat(archivoVentas.filter(v => !idsLocales.has(String(v.id))));
+  }, [ventas, archivoVentas]);
+
   const datosDia = React.useMemo(
-    () => calcularDatosDelDia(diaSel, ventas, clientes, costosVehiculo, casaUbicacion),
-    [diaSel, ventas, clientes, costosVehiculo, casaUbicacion]
+    () => calcularDatosDelDia(diaSel, ventasConArchivo, clientes, costosVehiculo, casaUbicacion),
+    [diaSel, ventasConArchivo, clientes, costosVehiculo, casaUbicacion]
   );
 
   // Días del mes (hasta hoy si el mes es el actual, o todo el mes si es uno pasado)
   const topeMes = mesSel === hoy.slice(0, 7) ? hoy : `${mesSel}-31`;
   const diasMes = React.useMemo(() => diasDelMesHasta(mesSel, topeMes), [mesSel, topeMes]);
   const filasMes = React.useMemo(
-    () => diasMes.map(k => calcularDatosDelDia(k, ventas, clientes, costosVehiculo, casaUbicacion)).filter(d => d.totalVendido > 0 || d.km > 0),
-    [diasMes, ventas, clientes, costosVehiculo, casaUbicacion]
+    () => diasMes.map(k => calcularDatosDelDia(k, ventasConArchivo, clientes, costosVehiculo, casaUbicacion)).filter(d => d.totalVendido > 0 || d.km > 0),
+    [diasMes, ventasConArchivo, clientes, costosVehiculo, casaUbicacion]
   );
   const promedioKmPorClienteMes = (() => {
     const conVisitas = filasMes.filter(f => f.visitas > 0 && f.fechaKey !== diaSel);
@@ -233,9 +266,41 @@ function GananciaNetaScreen({ ventas, clientes, costosVehiculo, casaUbicacion, z
     const mesDeDiaSel = diaSel.slice(0, 7);
     const topeMesDiaSel = mesDeDiaSel === hoy.slice(0, 7) ? hoy : `${mesDeDiaSel}-31`;
     return diasDelMesHasta(mesDeDiaSel, topeMesDiaSel)
-      .map(k => calcularDatosDelDia(k, ventas, clientes, costosVehiculo, casaUbicacion))
+      .map(k => calcularDatosDelDia(k, ventasConArchivo, clientes, costosVehiculo, casaUbicacion))
       .filter(d => (d.totalVendido > 0 || d.km > 0) && diaSemanaDeFecha(d.fechaKey) === diaSemanaSel);
-  }, [diaSemanaSel, diaSel, ventas, clientes, costosVehiculo, casaUbicacion]);
+  }, [diaSemanaSel, diaSel, ventasConArchivo, clientes, costosVehiculo, casaUbicacion]);
+
+  // ── Pestaña "📆 Año" — pedido de Guillermo (30/11/2026): referencia de
+  //    todo el año, mes a mes, para comparar año contra año. Usa
+  //    ventasConArchivo para alcanzar meses ya archivados. ─────────────────
+  const [anioSel, setAnioSel] = React.useState(Number(hoy.slice(0, 4)));
+  const mesesDelAnio = React.useMemo(() => {
+    const arr = [];
+    for (let m = 1; m <= 12; m++) {
+      const mesKey = `${anioSel}-${String(m).padStart(2, "0")}`;
+      if (mesKey > hoy.slice(0, 7)) break; // no mostrar meses futuros
+      arr.push(mesKey);
+    }
+    return arr;
+  }, [anioSel]);
+  const filasAnio = React.useMemo(() => {
+    return mesesDelAnio.map(mesKey => {
+      const tope = mesKey === hoy.slice(0, 7) ? hoy : `${mesKey}-31`;
+      const dias = diasDelMesHasta(mesKey, tope)
+        .map(k => calcularDatosDelDia(k, ventasConArchivo, clientes, costosVehiculo, casaUbicacion))
+        .filter(d => d.totalVendido > 0 || d.km > 0);
+      const totalVendido = dias.reduce((a, d) => a + d.totalVendido, 0);
+      const gananciaBruta = dias.reduce((a, d) => a + d.gananciaBruta, 0);
+      const gastoVehiculo = dias.reduce((a, d) => a + d.gastoVehiculo, 0);
+      const gananciaNeta = dias.reduce((a, d) => a + d.gananciaNeta, 0);
+      const km = dias.reduce((a, d) => a + d.km, 0);
+      return {
+        mesKey, diasConDatos: dias.length, km, totalVendido, gananciaBruta, gastoVehiculo, gananciaNeta,
+        pctNeto: totalVendido > 0 ? Math.round(gananciaNeta / totalVendido * 100) : 0
+      };
+    }).filter(f => f.diasConDatos > 0);
+  }, [mesesDelAnio, ventasConArchivo, clientes, costosVehiculo, casaUbicacion]);
+  const irAMes = mesKey => { setMesSel(mesKey); setVista("mes"); };
 
   const irADia = fechaKey => { setDiaSel(fechaKey); setVista("dia"); };
   const abrirCompararMes = () => { setMesSel(diaSel.slice(0, 7)); setVista("mes"); };
@@ -259,6 +324,7 @@ function GananciaNetaScreen({ ventas, clientes, costosVehiculo, casaUbicacion, z
   },
     tabBtn("dia", "📅 Día", null),
     tabBtn("mes", "📊 Mes", abrirCompararMes),
+    tabBtn("anio", "📆 Año", () => { setAnioSel(Number(diaSel.slice(0, 4))); setVista("anio"); }),
     tabBtn("zona", "🗺 Zona", () => { setMesZona(diaSel.slice(0, 7)); setVista("zona"); }),
     tabBtn("objetivo", "🎯 Objetivo", null)
   );
@@ -439,7 +505,7 @@ function GananciaNetaScreen({ ventas, clientes, costosVehiculo, casaUbicacion, z
 
   const filasZona = DIAS.map(dia => {
     const diasDeEseDiaSemana = diasDelMesZona.filter(k => diaSemanaDeFecha(k) === dia);
-    const datosDias = diasDeEseDiaSemana.map(k => calcularDatosDelDia(k, ventas, clientes, costosVehiculo, casaUbicacion)).filter(d => d.totalVendido > 0);
+    const datosDias = diasDeEseDiaSemana.map(k => calcularDatosDelDia(k, ventasConArchivo, clientes, costosVehiculo, casaUbicacion)).filter(d => d.totalVendido > 0);
     const totalVendido = datosDias.reduce((a, d) => a + d.totalVendido, 0);
     const gananciaNetaZona = datosDias.reduce((a, d) => a + d.gananciaNeta, 0);
     const totalBultos = datosDias.reduce((a, d) => a + d.totalBultos, 0);
