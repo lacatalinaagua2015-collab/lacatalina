@@ -261,11 +261,21 @@ function GananciaNetaScreen({ ventas, clientes, costosVehiculo, casaUbicacion, z
   const mostrarAlerta = promedioKmPorClienteMes && datosDia.visitas > 0 && datosDia.kmPorCliente > promedioKmPorClienteMes * 1.3;
 
   const DIAS_SEMANA_ORDEN = [["Lun", "Lunes"], ["Mar", "Martes"], ["Mié", "Miércoles"], ["Jue", "Jueves"], ["Vie", "Viernes"], ["Sáb", "Sábado"], ["Dom", "Domingo"]];
+  // Pedido de Guillermo (30/11/2026): que el detalle por día de la semana
+  // sea de todo el AÑO de diaSel, no solo del mes — referencia anual de,
+  // por ejemplo, "todos los martes del año".
   const filasDiaSemanaSel = React.useMemo(() => {
     if (!diaSemanaSel) return [];
-    const mesDeDiaSel = diaSel.slice(0, 7);
-    const topeMesDiaSel = mesDeDiaSel === hoy.slice(0, 7) ? hoy : `${mesDeDiaSel}-31`;
-    return diasDelMesHasta(mesDeDiaSel, topeMesDiaSel)
+    const anioDeDiaSel = diaSel.slice(0, 4);
+    const topeAnio = anioDeDiaSel === hoy.slice(0, 4) ? hoy : `${anioDeDiaSel}-12-31`;
+    const diasDelAnio = [];
+    for (let m = 1; m <= 12; m++) {
+      const mesKey = `${anioDeDiaSel}-${String(m).padStart(2, "0")}`;
+      if (mesKey > topeAnio.slice(0, 7)) break;
+      const topeMes = mesKey === topeAnio.slice(0, 7) ? topeAnio : `${mesKey}-31`;
+      diasDelAnio.push(...diasDelMesHasta(mesKey, topeMes));
+    }
+    return diasDelAnio
       .map(k => calcularDatosDelDia(k, ventasConArchivo, clientes, costosVehiculo, casaUbicacion))
       .filter(d => (d.totalVendido > 0 || d.km > 0) && diaSemanaDeFecha(d.fechaKey) === diaSemanaSel);
   }, [diaSemanaSel, diaSel, ventasConArchivo, clientes, costosVehiculo, casaUbicacion]);
@@ -345,7 +355,7 @@ function GananciaNetaScreen({ ventas, clientes, costosVehiculo, casaUbicacion, z
 
   const listaDiaSemana = diaSemanaSel && /*#__PURE__*/React.createElement("div", { style: s.card },
     /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, fontWeight: 700, color: "var(--color-text-tertiary)", textTransform: "uppercase", letterSpacing: 0.3, marginBottom: 8 } },
-      `Todos los ${diaSemanaSel} · ${nombreMesLegible(diaSel.slice(0, 7))}`),
+      `Todos los ${diaSemanaSel} · ${diaSel.slice(0, 4)}`),
     filasDiaSemanaSel.length === 0
       ? /*#__PURE__*/React.createElement("div", { style: { padding: "14px 0", textAlign: "center", color: "var(--color-text-tertiary)", fontSize: 13 } }, "No hay ventas registradas ese día, este mes.")
       : /*#__PURE__*/React.createElement(React.Fragment, null,
