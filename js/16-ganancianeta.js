@@ -353,32 +353,66 @@ function GananciaNetaScreen({ ventas, clientes, costosVehiculo, casaUbicacion, z
     }
   }, abrev)));
 
-  const listaDiaSemana = diaSemanaSel && /*#__PURE__*/React.createElement("div", { style: s.card },
-    /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, fontWeight: 700, color: "var(--color-text-tertiary)", textTransform: "uppercase", letterSpacing: 0.3, marginBottom: 8 } },
+  // Agrupado por mes — pedido de Guillermo (30/11/2026): "todos los martes
+  // de abril, total tanto; todos los martes de mayo, total tanto" — y al
+  // final un total general neto + real de todo el año para ese día.
+  const gruposDiaSemana = React.useMemo(() => {
+    const porMes = {};
+    filasDiaSemanaSel.forEach(f => {
+      const mk = f.fechaKey.slice(0, 7);
+      (porMes[mk] = porMes[mk] || []).push(f);
+    });
+    return Object.keys(porMes).sort().map(mk => ({
+      mesKey: mk,
+      filas: porMes[mk],
+      totalNeto: porMes[mk].reduce((a, f) => a + f.gananciaNeta, 0)
+    }));
+  }, [filasDiaSemanaSel]);
+
+  const listaDiaSemana = diaSemanaSel && /*#__PURE__*/React.createElement(React.Fragment, null,
+    /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, fontWeight: 700, color: "var(--color-text-tertiary)", textTransform: "uppercase", letterSpacing: 0.3, margin: "0 14px 6px" } },
       `Todos los ${diaSemanaSel} · ${diaSel.slice(0, 4)}`),
     filasDiaSemanaSel.length === 0
-      ? /*#__PURE__*/React.createElement("div", { style: { padding: "14px 0", textAlign: "center", color: "var(--color-text-tertiary)", fontSize: 13 } }, "No hay ventas registradas ese día, este mes.")
+      ? /*#__PURE__*/React.createElement("div", { style: { padding: "14px 0", textAlign: "center", color: "var(--color-text-tertiary)", fontSize: 13 } }, "No hay ventas registradas ese día, este año.")
       : /*#__PURE__*/React.createElement(React.Fragment, null,
-          /*#__PURE__*/React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: 12.5 } },
-            /*#__PURE__*/React.createElement("tr", null,
-              /*#__PURE__*/React.createElement("th", { style: { textAlign: "left", color: "var(--color-text-tertiary)", fontSize: 10.5, paddingBottom: 6 } }, "Fecha"),
-              /*#__PURE__*/React.createElement("th", { style: { textAlign: "right", color: "var(--color-text-tertiary)", fontSize: 10.5, paddingBottom: 6 } }, "Km"),
-              /*#__PURE__*/React.createElement("th", { style: { textAlign: "right", color: "var(--color-text-tertiary)", fontSize: 10.5, paddingBottom: 6 } }, "Neto $"),
-              /*#__PURE__*/React.createElement("th", { style: { textAlign: "right", color: "var(--color-text-tertiary)", fontSize: 10.5, paddingBottom: 6 } }, "Neto %")),
-            filasDiaSemanaSel.map(f => /*#__PURE__*/React.createElement("tr", {
-              key: f.fechaKey,
-              onClick: () => irADia(f.fechaKey),
-              style: { cursor: "pointer", background: f.fechaKey === diaSel ? "rgba(93,170,255,0.12)" : undefined }
-            },
-              /*#__PURE__*/React.createElement("td", { style: { padding: "6px 4px", borderBottom: "1px solid var(--color-border-tertiary)", color: f.fechaKey === diaSel ? "#5daaff" : "var(--color-text-primary)", fontWeight: f.fechaKey === diaSel ? 700 : 400 } },
-                fechaLegible(f.fechaKey), f.fechaKey === diaSel ? " 👁" : ""),
-              /*#__PURE__*/React.createElement("td", { style: { padding: "6px 4px", borderBottom: "1px solid var(--color-border-tertiary)", textAlign: "right", color: "var(--color-text-primary)" } }, f.km || "—"),
-              /*#__PURE__*/React.createElement("td", { style: { padding: "6px 4px", borderBottom: "1px solid var(--color-border-tertiary)", textAlign: "right", color: "var(--color-text-primary)" } }, fmt(f.gananciaNeta)),
-              /*#__PURE__*/React.createElement("td", { style: { padding: "6px 4px", borderBottom: "1px solid var(--color-border-tertiary)", textAlign: "right", color: f.pctNeto >= 0 ? "#4dd9a0" : "#E24B4A" } }, f.pctNeto, "%")))),
+          gruposDiaSemana.map(g => /*#__PURE__*/React.createElement("div", { key: g.mesKey, style: s.card },
+            /*#__PURE__*/React.createElement("div", { style: { fontSize: 12, fontWeight: 700, color: "var(--color-text-primary)", textTransform: "capitalize", marginBottom: 6 } }, nombreSoloMes(g.mesKey)),
+            /*#__PURE__*/React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: 12.5 } },
+              /*#__PURE__*/React.createElement("tr", null,
+                /*#__PURE__*/React.createElement("th", { style: { textAlign: "left", color: "var(--color-text-tertiary)", fontSize: 10.5, paddingBottom: 6 } }, "Fecha"),
+                /*#__PURE__*/React.createElement("th", { style: { textAlign: "right", color: "var(--color-text-tertiary)", fontSize: 10.5, paddingBottom: 6 } }, "Km"),
+                /*#__PURE__*/React.createElement("th", { style: { textAlign: "right", color: "var(--color-text-tertiary)", fontSize: 10.5, paddingBottom: 6 } }, "Neto $"),
+                /*#__PURE__*/React.createElement("th", { style: { textAlign: "right", color: "var(--color-text-tertiary)", fontSize: 10.5, paddingBottom: 6 } }, "Neto %")),
+              g.filas.map(f => /*#__PURE__*/React.createElement("tr", {
+                key: f.fechaKey,
+                onClick: () => irADia(f.fechaKey),
+                style: { cursor: "pointer", background: f.fechaKey === diaSel ? "rgba(93,170,255,0.12)" : undefined }
+              },
+                /*#__PURE__*/React.createElement("td", { style: { padding: "6px 4px", borderBottom: "1px solid var(--color-border-tertiary)", color: f.fechaKey === diaSel ? "#5daaff" : "var(--color-text-primary)", fontWeight: f.fechaKey === diaSel ? 700 : 400 } },
+                  fechaLegible(f.fechaKey), f.fechaKey === diaSel ? " 👁" : ""),
+                /*#__PURE__*/React.createElement("td", { style: { padding: "6px 4px", borderBottom: "1px solid var(--color-border-tertiary)", textAlign: "right", color: "var(--color-text-primary)" } }, f.km || "—"),
+                /*#__PURE__*/React.createElement("td", { style: { padding: "6px 4px", borderBottom: "1px solid var(--color-border-tertiary)", textAlign: "right", color: "var(--color-text-primary)" } }, fmt(f.gananciaNeta)),
+                /*#__PURE__*/React.createElement("td", { style: { padding: "6px 4px", borderBottom: "1px solid var(--color-border-tertiary)", textAlign: "right", color: f.pctNeto >= 0 ? "#4dd9a0" : "#E24B4A" } }, f.pctNeto, "%")))),
+            /*#__PURE__*/React.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 700, marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--color-border-tertiary)" } },
+              /*#__PURE__*/React.createElement("span", { style: { color: "var(--color-text-primary)" } }, "Total ", nombreSoloMes(g.mesKey)),
+              /*#__PURE__*/React.createElement("span", { style: { color: g.totalNeto >= 0 ? "#4dd9a0" : "#E24B4A" } }, fmt(g.totalNeto))))),
           (() => {
-            const prom = Math.round(filasDiaSemanaSel.reduce((a, f) => a + f.pctNeto, 0) / filasDiaSemanaSel.length);
-            return /*#__PURE__*/React.createElement("div", { style: { fontSize: 12, color: "var(--color-text-tertiary)", marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--color-border-tertiary)" } },
-              "Promedio ", diaSemanaSel, ": ", /*#__PURE__*/React.createElement("b", { style: { color: "var(--color-text-secondary)" } }, prom, "%"));
+            const totalNetaDiaSemana = filasDiaSemanaSel.reduce((a, f) => a + f.gananciaBruta, 0);
+            const totalGastoDiaSemana = filasDiaSemanaSel.reduce((a, f) => a + f.gastoVehiculo, 0);
+            const totalRealDiaSemana = filasDiaSemanaSel.reduce((a, f) => a + f.gananciaNeta, 0);
+            return /*#__PURE__*/React.createElement("div", {
+              style: { ...s.card, border: "1px solid #4dd9a0", background: "rgba(77,217,160,0.06)" }
+            },
+              /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: "var(--color-text-tertiary)", marginBottom: 6 } }, "Total del año — ", diaSemanaSel),
+              /*#__PURE__*/React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "4px 0" } },
+                /*#__PURE__*/React.createElement("span", { style: { fontSize: 12.5, color: "var(--color-text-secondary)" } }, "Ganancia neta total"),
+                /*#__PURE__*/React.createElement("span", { style: { fontSize: 15, fontWeight: 500, color: "var(--color-text-primary)" } }, fmt(totalNetaDiaSemana))),
+              /*#__PURE__*/React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "4px 0" } },
+                /*#__PURE__*/React.createElement("span", { style: { fontSize: 12.5, color: "var(--color-text-secondary)" } }, "− Gasto vehículo total"),
+                /*#__PURE__*/React.createElement("span", { style: { fontSize: 14, color: "#f5b942" } }, fmt(totalGastoDiaSemana))),
+              /*#__PURE__*/React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "10px 0 2px", marginTop: 4, borderTop: "1px solid var(--color-border-tertiary)" } },
+                /*#__PURE__*/React.createElement("span", { style: { fontSize: 14, fontWeight: 700, color: "var(--color-text-primary)" } }, "Ganancia real total"),
+                /*#__PURE__*/React.createElement("span", { style: { fontSize: 24, fontWeight: 800, color: totalRealDiaSemana >= 0 ? "#4dd9a0" : "#E24B4A" } }, fmt(totalRealDiaSemana))));
           })()
         )
   );
