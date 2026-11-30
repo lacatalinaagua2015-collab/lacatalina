@@ -525,6 +525,66 @@ function GananciaNetaScreen({ ventas, clientes, costosVehiculo, casaUbicacion, z
   const mejorZona = filasZona.length ? filasZona.reduce((a, f) => f.pctNeto > a.pctNeto ? f : a, filasZona[0]) : null;
   const peorZona = filasZona.length ? filasZona.reduce((a, f) => f.pctNeto < a.pctNeto ? f : a, filasZona[0]) : null;
 
+  const anioNav = /*#__PURE__*/React.createElement("div", {
+    style: { display: "flex", alignItems: "center", justifyContent: "center", gap: 14, padding: "10px 14px 2px" }
+  },
+    /*#__PURE__*/React.createElement("button", { style: { ...s.btn, padding: "4px 10px" }, onClick: () => setAnioSel(a => a - 1) }, "◀"),
+    /*#__PURE__*/React.createElement("div", { style: { fontSize: 14, fontWeight: 600, color: "var(--color-text-primary)" } }, String(anioSel)),
+    /*#__PURE__*/React.createElement("button", { style: { ...s.btn, padding: "4px 10px" }, onClick: () => setAnioSel(a => Math.min(a + 1, Number(hoy.slice(0, 4)))) }, "▶")
+  );
+
+  const vistaAnio = () => /*#__PURE__*/React.createElement(React.Fragment, null,
+    anioNav, tabs,
+    cargandoArchivo && /*#__PURE__*/React.createElement("div", {
+      style: { textAlign: "center", color: "var(--color-text-tertiary)", fontSize: 12, padding: "10px 0" }
+    }, "⏳ Trayendo meses archivados…"),
+    filasAnio.length === 0 && !cargandoArchivo && /*#__PURE__*/React.createElement("div", {
+      style: { padding: 30, textAlign: "center", color: "var(--color-text-tertiary)", fontSize: 13 }
+    }, "No hay ventas registradas ese año."),
+    filasAnio.length > 0 && /*#__PURE__*/React.createElement("div", { style: s.card },
+      /*#__PURE__*/React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: 12.5 } },
+        /*#__PURE__*/React.createElement("tr", null,
+          /*#__PURE__*/React.createElement("th", { style: { textAlign: "left", color: "var(--color-text-tertiary)", fontSize: 10.5, paddingBottom: 6 } }, "Mes"),
+          /*#__PURE__*/React.createElement("th", { style: { textAlign: "right", color: "var(--color-text-tertiary)", fontSize: 10.5, paddingBottom: 6 } }, "Km"),
+          /*#__PURE__*/React.createElement("th", { style: { textAlign: "right", color: "var(--color-text-tertiary)", fontSize: 10.5, paddingBottom: 6 } }, "Neto $"),
+          /*#__PURE__*/React.createElement("th", { style: { textAlign: "right", color: "var(--color-text-tertiary)", fontSize: 10.5, paddingBottom: 6 } }, "Neto %")),
+        filasAnio.map(f => /*#__PURE__*/React.createElement("tr", {
+          key: f.mesKey,
+          onClick: () => irAMes(f.mesKey),
+          style: { cursor: "pointer" }
+        },
+          /*#__PURE__*/React.createElement("td", { style: { padding: "6px 4px", borderBottom: "1px solid var(--color-border-tertiary)", color: "var(--color-text-primary)", textTransform: "capitalize" } }, nombreSoloMes(f.mesKey)),
+          /*#__PURE__*/React.createElement("td", { style: { padding: "6px 4px", borderBottom: "1px solid var(--color-border-tertiary)", textAlign: "right", color: "var(--color-text-primary)" } }, f.km || "—"),
+          /*#__PURE__*/React.createElement("td", { style: { padding: "6px 4px", borderBottom: "1px solid var(--color-border-tertiary)", textAlign: "right", color: "var(--color-text-primary)" } }, fmt(f.gananciaNeta)),
+          /*#__PURE__*/React.createElement("td", { style: { padding: "6px 4px", borderBottom: "1px solid var(--color-border-tertiary)", textAlign: "right", color: f.pctNeto >= 0 ? "#4dd9a0" : "#E24B4A" } }, f.pctNeto, "%")))),
+      (() => {
+        const prom = Math.round(filasAnio.reduce((a, f) => a + f.pctNeto, 0) / filasAnio.length);
+        const mejor = filasAnio.reduce((a, f) => f.pctNeto > a.pctNeto ? f : a, filasAnio[0]);
+        const peor = filasAnio.reduce((a, f) => f.pctNeto < a.pctNeto ? f : a, filasAnio[0]);
+        return /*#__PURE__*/React.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--color-text-tertiary)", marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--color-border-tertiary)" } },
+          /*#__PURE__*/React.createElement("span", null, "Promedio del año: ", /*#__PURE__*/React.createElement("b", { style: { color: "var(--color-text-secondary)" } }, prom, "%")),
+          /*#__PURE__*/React.createElement("span", null, "Mejor: ", nombreSoloMes(mejor.mesKey), " · Peor: ", nombreSoloMes(peor.mesKey)));
+      })()
+    ),
+    filasAnio.length > 0 && (() => {
+      const gananciaNetaTotalAnio = filasAnio.reduce((a, f) => a + f.gananciaBruta, 0);
+      const gastoVehiculoTotalAnio = filasAnio.reduce((a, f) => a + f.gastoVehiculo, 0);
+      const gananciaRealTotalAnio = filasAnio.reduce((a, f) => a + f.gananciaNeta, 0);
+      return /*#__PURE__*/React.createElement("div", {
+        style: { ...s.card, border: "1px solid #4dd9a0", background: "rgba(77,217,160,0.06)" }
+      },
+        /*#__PURE__*/React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "4px 0" } },
+          /*#__PURE__*/React.createElement("span", { style: { fontSize: 12.5, color: "var(--color-text-secondary)" } }, "Ganancia neta total del año"),
+          /*#__PURE__*/React.createElement("span", { style: { fontSize: 15, fontWeight: 500, color: "var(--color-text-primary)" } }, fmt(gananciaNetaTotalAnio))),
+        /*#__PURE__*/React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "4px 0" } },
+          /*#__PURE__*/React.createElement("span", { style: { fontSize: 12.5, color: "var(--color-text-secondary)" } }, "− Gasto vehículo total"),
+          /*#__PURE__*/React.createElement("span", { style: { fontSize: 14, color: "#f5b942" } }, fmt(gastoVehiculoTotalAnio))),
+        /*#__PURE__*/React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "10px 0 2px", marginTop: 4, borderTop: "1px solid var(--color-border-tertiary)" } },
+          /*#__PURE__*/React.createElement("span", { style: { fontSize: 14, fontWeight: 700, color: "var(--color-text-primary)" } }, "Ganancia real del año"),
+          /*#__PURE__*/React.createElement("span", { style: { fontSize: 24, fontWeight: 800, color: gananciaRealTotalAnio >= 0 ? "#4dd9a0" : "#E24B4A" } }, fmt(gananciaRealTotalAnio))));
+    })()
+  );
+
   const vistaZona = () => /*#__PURE__*/React.createElement(React.Fragment, null,
     mesNavZona, tabs,
     filasZona.length === 0 && /*#__PURE__*/React.createElement("div", { style: { padding: 30, textAlign: "center", color: "var(--color-text-tertiary)", fontSize: 13 } }, "No hay zonas con ventas registradas ese mes."),
@@ -863,6 +923,6 @@ function GananciaNetaScreen({ ventas, clientes, costosVehiculo, casaUbicacion, z
       /*#__PURE__*/React.createElement("div", { style: s.headerTitle }, "📊 Ganancia neta"),
       /*#__PURE__*/React.createElement("button", { style: { ...s.btn, fontSize: 16, padding: "4px 8px" }, title: "Configurar costos de la camioneta", onClick: onConfigurar }, "⚙️")
     ),
-    vista === "dia" ? vistaDia() : vista === "mes" ? vistaMes() : vista === "zona" ? vistaZona() : vistaObjetivo()
+    vista === "dia" ? vistaDia() : vista === "mes" ? vistaMes() : vista === "anio" ? vistaAnio() : vista === "zona" ? vistaZona() : vistaObjetivo()
   );
 }
