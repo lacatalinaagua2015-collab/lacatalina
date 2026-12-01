@@ -576,14 +576,19 @@ function PagoSaldoPanel({
     }
   }, "Confirmar cobro")));
 }
-function CobroDeudaPanel({
+const CobroDeudaPanel = React.forwardRef(function CobroDeudaPanel({
   saldo,
   onCobrar
-}) {
+}, ref) {
   const [monto, setMonto] = React.useState("");
   const [pago, setPago] = React.useState("contado");
   const [open, setOpen] = React.useState(false);
   const deuda = Math.abs(saldo);
+  // Mismo mecanismo que CambioEnvasePanel: permite que "Registrar venta"
+  // junte esto sin que haga falta tocar el botón propio del panel.
+  React.useImperativeHandle(ref, () => ({
+    getValores: () => ({ open, monto, pago, deuda })
+  }));
   if (!open) return /*#__PURE__*/React.createElement("button", {
     style: {
       width: "100%",
@@ -671,7 +676,7 @@ function CobroDeudaPanel({
       onCobrar(m, pago);
     }
   }, "Registrar cobro")));
-}
+});
 function NuevaVenta({
   cliente,
   productos,
@@ -794,6 +799,13 @@ function NuevaVenta({
   const [montoTrans, setMontoTrans] = useState(() => ventaEditar && esMixtaOrigEdit ? String(ventaEditar.montoTrans || "") : ""); // pago mixto: parte transferencia
   const [transConfMixto, setTransConfMixto] = useState(() => ventaEditar && esMixtaOrigEdit ? !!ventaEditar.transConfirmada : false);
   const [usarSaldo, setUsarSaldo] = useState(false);
+  // Refs para "espiar" los paneles de Cambio/Devolución y Cobro de deuda
+  // sin que hayan guardado todavía — así "Registrar venta" los puede juntar
+  // en un solo toque (pedido de Guillermo, 01/12/2026: "que no tenga que
+  // estar cargando la misma venta 2 veces en el mismo cliente").
+  const cambioRef = React.useRef(null);
+  const deudaRef = React.useRef(null);
+  const [saldoPreguntado, setSaldoPreguntado] = React.useState(false);
   const [opcionSaldo, setOpcionSaldo] = useState("todo"); // todo = unica opcion vigente (paga deuda + compra de hoy)
   const [envPrest, setEnvPrest] = useState([{
     prod: "",

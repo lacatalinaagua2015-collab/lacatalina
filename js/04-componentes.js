@@ -13,14 +13,24 @@
 //            onConfirmar={(viejo,nuevo,motivo)=>{...registrar...; cerrar();}}
 //            onCancelar={cerrar} />}
 // ════════════════════════════════════════════════════════════════════
-function CambioEnvasePanel({
+const CambioEnvasePanel = React.forwardRef(function CambioEnvasePanel({
   productos,
   onConfirmar,
   onCancelar
-}) {
+}, ref) {
   const [productoViejo, setProductoViejo] = React.useState("Bidón 20L");
   const [productoNuevo, setProductoNuevo] = React.useState("Bidón 20L");
   const [motivo, setMotivo] = React.useState("Agua en mal estado");
+  // Permite que quien use este panel "espíe" los valores cargados sin tocar
+  // su propio botón — pedido de Guillermo (01/12/2026): que el botón único
+  // "Registrar venta" de afuera pueda juntar lo que ya está escrito acá.
+  React.useImperativeHandle(ref, () => ({
+    getValores: () => ({
+      productoViejo,
+      productoNuevo: productoNuevo === "__NINGUNO__" ? null : productoNuevo,
+      motivo
+    })
+  }));
   // "Ninguno" (sentinel __NINGUNO__) = devolución pura: se retira el envase
   // y no se entrega nada a cambio. Antes esto no tenía ningún lugar donde
   // registrarse como corresponde (quedaba solo la opción de editar el
@@ -122,7 +132,7 @@ function CambioEnvasePanel({
       setMotivo("Agua en mal estado");
     }
   }, esSoloDevolucion ? "✓ Registrar devolución" : "✓ Registrar cambio")));
-}
+});
 // ════════════════════════════════════════════════════════════════════
 // ◆  FotoClienteModal — visor/editor de foto de cliente a pantalla
 //    completa UNIFICADO (📷 Cámara / 🖼 Galería / 🗑 Eliminar).
