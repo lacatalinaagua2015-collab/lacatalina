@@ -12,6 +12,13 @@ on:
     - cron: '0 23 * * *'   # 20:00 Argentina — cierre de planilla
   # Permite ejecutarlo manualmente desde la pestaña "Actions" de GitHub
   workflow_dispatch:
+  # Disparo externo confiable: un cron externo (cron-job.org) golpea
+  # POST /repos/.../dispatches con event_type:"tick" cada 15 min en horario
+  # de reparto. El "schedule" de arriba lo dejamos como respaldo, pero
+  # GitHub lo posterga/salta seguido (a veces hay 6-9hs sin correr), por eso
+  # dejó de alcanzar para los avisos a hora fija (cierre, transferencias).
+  repository_dispatch:
+    types: [tick]
 jobs:
   notificar:
     runs-on: ubuntu-latest
