@@ -929,9 +929,48 @@ function NuevaVenta({
       setList(n);
     }
   }));
+  // Extraídas para poder usarse tanto desde el botón propio de cada panel
+  // como desde "Registrar venta" cuando los junta todos en un solo toque.
+  const confirmarCambioPanel = (productoViejo, productoNuevo, motivo) => {
+    const esDevol = !productoNuevo;
+    const obsTxt = esDevol ? `Devolución: ${productoViejo}${motivo.trim() ? ` · ${motivo.trim()}` : ""}` : `Cambio: ${productoViejo} → ${productoNuevo}${motivo.trim() ? ` · ${motivo.trim()}` : ""}`;
+    onGuardar([{
+      nombre: esDevol ? "Devolución de envase" : "Cambio de envase",
+      cantidad: 1,
+      precio: 0,
+      total: 0
+    }], esDevol ? "devolucion" : "cambio", "0", 0, esDevol ? [] : [{
+      prod: productoNuevo,
+      cant: 1
+    }], [{
+      prod: productoViejo,
+      cant: 1
+    }], obsTxt, esDevol ? "devolucion_envase" : "cambio_envase");
+    setMostrarCambio(false);
+  };
+  const confirmarCobroDeudaPanel = (mCobro, pCobro) => {
+    onGuardar([{
+      nombre: "Cobro de deuda",
+      cantidad: 1,
+      precio: 0,
+      total: 0
+    }], pCobro, String(mCobro), 0, [], [], `Cobro de deuda $${mCobro.toLocaleString("es-AR")} (${pCobro})`, "cobro_deuda");
+  };
+
   // Extraído para poder usarlo tanto desde el botón de la pantalla completa
   // como desde el botón de la tarjeta compacta (misma lógica, cero cambios).
   const confirmarRegistro = () => {
+    // Si hay saldo a favor sin usar, en vez de depender de que se acuerde de
+    // tildar el casillero antes, se pregunta acá mismo al tocar "Registrar
+    // venta" — así no se pierde el saldo por un olvido (pedido de Guillermo,
+    // 01/12/2026). Se pregunta una sola vez por visita.
+    if (!ventaEditar && !usarSaldo && !saldoPreguntado && saldoDisp > 0 && pago !== "fiado" && neto > 0) {
+      setSaldoPreguntado(true);
+      if (window.confirm(`${cliente.nombre} tiene ${fmt(saldoDisp)} de saldo a favor. ¿Usarlo para esta venta?`)) {
+        setUsarSaldo(true);
+        return; // se recalcula el monto solo; tocá "Registrar venta" de nuevo para confirmar
+      }
+    }
     const envIncompleto = [...envPrest, ...envDev].some(e => {
       const tieneProd = !!e.prod;
       const tieneCant = String(e.cant || "").trim() !== "" && Number(e.cant) > 0;
@@ -959,6 +998,18 @@ function NuevaVenta({
       onGuardar(detalle, pago, montoFinal, saldoApl, envPrest, envDev, obs, opcionSaldo, undefined, undefined, pago === "transferencia" ? transConfirmada : false);
     }
     if (dispDelta !== 0 && onCambiarDispenser) onCambiarDispenser(dispDelta);
+
+    // Juntar en el mismo toque lo que haya quedado cargado (sin guardar) en
+    // los paneles de Cambio/Devolución y Cobro de deuda, si están abiertos
+    // — cada uno se guarda como su propio registro separado, como siempre.
+    if (mostrarMas && mostrarCambio && cambioRef.current) {
+      const v = cambioRef.current.getValores();
+      if (v && v.productoViejo) confirmarCambioPanel(v.productoViejo, v.productoNuevo, v.motivo);
+    }
+    if (!ventaEditar && cliente.saldo < 0 && mostrarDeuda && deudaRef.current) {
+      const d = deudaRef.current.getValores();
+      if (d && d.open) confirmarCobroDeudaPanel(Number(d.monto) || d.deuda, d.pago);
+    }
   };
 
   // ── Versión compacta: se usa embebida dentro de la tarjeta del cliente en
@@ -1295,24 +1346,9 @@ function NuevaVenta({
       }
     }, "✓ Registrar roto"))),
     mostrarMas && !ventaEditar && mostrarCambio && /*#__PURE__*/React.createElement(CambioEnvasePanel, {
+      ref: cambioRef,
       productos: productos,
-      onConfirmar: (productoViejo, productoNuevo, motivo) => {
-        const esDevol = !productoNuevo;
-        const obsTxt = esDevol ? `Devolución: ${productoViejo}${motivo.trim() ? ` · ${motivo.trim()}` : ""}` : `Cambio: ${productoViejo} → ${productoNuevo}${motivo.trim() ? ` · ${motivo.trim()}` : ""}`;
-        onGuardar([{
-          nombre: esDevol ? "Devolución de envase" : "Cambio de envase",
-          cantidad: 1,
-          precio: 0,
-          total: 0
-        }], esDevol ? "devolucion" : "cambio", "0", 0, esDevol ? [] : [{
-          prod: productoNuevo,
-          cant: 1
-        }], [{
-          prod: productoViejo,
-          cant: 1
-        }], obsTxt, esDevol ? "devolucion_envase" : "cambio_envase");
-        setMostrarCambio(false);
-      },
+      onConfirmar: confirmarCambioPanel,
       onCancelar: () => setMostrarCambio(false)
     }),
     !ventaEditar && saldoDisp > 0 && pago !== "fiado" && /*#__PURE__*/React.createElement("div", {
@@ -1386,15 +1422,9 @@ function NuevaVenta({
       }
     }, "✓ Paga deuda + compra de hoy — ", fmt(Math.abs(cliente.saldo) + aPagar))),
     !ventaEditar && cliente.saldo < 0 && mostrarDeuda && /*#__PURE__*/React.createElement(CobroDeudaPanel, {
+      ref: deudaRef,
       saldo: cliente.saldo,
-      onCobrar: (mCobro, pCobro) => {
-        onGuardar([{
-          nombre: "Cobro de deuda",
-          cantidad: 1,
-          precio: 0,
-          total: 0
-        }], pCobro, String(mCobro), 0, [], [], `Cobro de deuda $${mCobro.toLocaleString("es-AR")} (${pCobro})`, "cobro_deuda");
-      }
+      onCobrar: confirmarCobroDeudaPanel
     }),
     /*#__PURE__*/React.createElement("div", {
       style: {
