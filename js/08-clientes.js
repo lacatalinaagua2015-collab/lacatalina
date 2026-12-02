@@ -2339,211 +2339,212 @@ function DetalleCliente({
         padding: "4px 0"
       }
     }, "Sin registros aún");
-    return todo.map((item, idx) => {
-      // ── NO VISITA ──
-      if (item._esNoVisita) {
-        const esNoEsta = item.motivo === "noesta";
-        return /*#__PURE__*/React.createElement("div", {
-          key: "nv" + idx,
-          style: {
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "9px 12px",
-            marginBottom: 6,
-            background: esNoEsta ? "rgba(245,158,11,0.08)" : "rgba(239,68,68,0.08)",
-            borderRadius: 10,
-            border: `0.5px solid ${esNoEsta ? "rgba(245,158,11,0.3)" : "rgba(239,68,68,0.3)"}`
-          }
-        }, /*#__PURE__*/React.createElement("span", {
-          style: {
-            fontSize: 18
-          }
-        }, esNoEsta ? "🚪" : "🙅"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-          style: {
-            fontSize: 13,
-            fontWeight: 600,
-            color: esNoEsta ? "#f59e0b" : "#ef4444"
-          }
-        }, esNoEsta ? "No estaba en casa" : "No quiso comprar"), /*#__PURE__*/React.createElement("div", {
-          style: {
-            fontSize: 11,
-            color: "var(--color-text-tertiary)"
-          }
-        }, item.fechaKey, " · ", item.dia)), onEliminarNoVisita && /*#__PURE__*/React.createElement("button", {
-          style: {
-            ...s.btnDanger,
-            fontSize: 11,
-            padding: "3px 8px",
-            marginLeft: "auto",
-            flexShrink: 0
-          },
-          onClick: () => {
-            if (window.confirm(`¿Eliminar "${esNoEsta ? "No estaba en casa" : "No quiso comprar"}" del ${item.fechaKey}?`)) onEliminarNoVisita(item.dia, item.fecha);
-          }
-        }, "Eliminar"));
-      }
-      const v = item;
-      const esCobro = v.pagadoNum > 0 && v.neto === 0 && !v._esAjuste;
-      const esAjuste = v._esAjuste || false;
-      const esCambio = v._esCambio || false;
-      const esDevolucion = v._esDevolucion || false;
-      if (esCobro) return /*#__PURE__*/React.createElement("div", {
-        key: v.id,
+    const renderNoVisita = (item, idx) => {
+      const esNoEsta = item.motivo === "noesta";
+      return /*#__PURE__*/React.createElement("div", {
+        key: "nv" + idx,
         style: {
           display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          padding: "10px 12px",
-          marginBottom: 6,
-          background: "rgba(16,185,129,0.08)",
-          borderRadius: 10,
-          border: "0.5px solid rgba(16,185,129,0.3)"
-        }
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          display: "flex",
+          alignItems: "center",
           gap: 8,
-          alignItems: "flex-start",
-          flex: 1
+          padding: "9px 12px",
+          marginBottom: 6,
+          background: esNoEsta ? "rgba(245,158,11,0.08)" : "rgba(239,68,68,0.08)",
+          borderRadius: 10,
+          border: `0.5px solid ${esNoEsta ? "rgba(245,158,11,0.3)" : "rgba(239,68,68,0.3)"}`
         }
       }, /*#__PURE__*/React.createElement("span", {
         style: {
           fontSize: 18
         }
-      }, "💳"), /*#__PURE__*/React.createElement("div", {
-        style: {
-          flex: 1
-        }
-      }, /*#__PURE__*/React.createElement("div", {
+      }, esNoEsta ? "🚪" : "🙅"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
         style: {
           fontSize: 13,
-          fontWeight: 700,
-          color: "#10b981"
+          fontWeight: 600,
+          color: esNoEsta ? "#f59e0b" : "#ef4444"
         }
-      }, "Cobro de deuda"), /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 11,
-          color: "var(--color-text-tertiary)",
-          marginTop: 1
-        }
-      }, v.fechaKey, " · ", v.pago), v.saldoAntes !== undefined && /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 11,
-          color: "var(--color-text-tertiary)",
-          marginTop: 2
-        }
-      }, "Saldo antes: ", fmt(v.saldoAntes), " → después: ", fmt(v.saldoDespues)))), /*#__PURE__*/React.createElement("div", {
-        style: {
-          textAlign: "right",
-          flexShrink: 0,
-          marginLeft: 8
-        }
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 16,
-          fontWeight: 700,
-          color: "#10b981"
-        }
-      }, "+", fmt(v.pagadoNum)), /*#__PURE__*/React.createElement("button", {
-        style: {
-          fontSize: 10,
-          color: "var(--color-text-danger)",
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          marginTop: 4
-        },
-        onClick: () => {
-          if (window.confirm("¿Eliminar este cobro?")) onEliminarVenta(v.id);
-        }
-      }, "Eliminar"), !v.transConfirmada && onEditarMontoCobro && /*#__PURE__*/React.createElement("button", {
-        style: {
-          fontSize: 10,
-          color: "var(--color-accent)",
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          marginTop: 4,
-          display: "block"
-        },
-        onClick: () => {
-          const nuevo = window.prompt("Nuevo monto del cobro:", v.pagadoNum);
-          if (nuevo === null) return;
-          onEditarMontoCobro(v.id, nuevo);
-        }
-      }, "✏️ Editar monto")));
-      if (esAjuste) return /*#__PURE__*/React.createElement("div", {
-        key: v.id,
-        style: {
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          padding: "10px 12px",
-          marginBottom: 6,
-          background: "rgba(129,140,248,0.08)",
-          borderRadius: 10,
-          border: "0.5px solid rgba(129,140,248,0.3)"
-        }
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          display: "flex",
-          gap: 8,
-          alignItems: "flex-start",
-          flex: 1
-        }
-      }, /*#__PURE__*/React.createElement("span", {
-        style: {
-          fontSize: 18
-        }
-      }, "✏️"), /*#__PURE__*/React.createElement("div", {
-        style: {
-          flex: 1
-        }
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 13,
-          fontWeight: 700,
-          color: "#818cf8"
-        }
-      }, "Ajuste de saldo"), /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 12,
-          color: "var(--color-text-secondary)",
-          marginTop: 2
-        }
-      }, v.obs?.replace("Ajuste: ", "")), /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 11,
-          color: "var(--color-text-tertiary)",
-          marginTop: 1
-        }
-      }, v.fechaKey), v.saldoAntes !== undefined && /*#__PURE__*/React.createElement("div", {
+      }, esNoEsta ? "No estaba en casa" : "No quiso comprar"), /*#__PURE__*/React.createElement("div", {
         style: {
           fontSize: 11,
           color: "var(--color-text-tertiary)"
         }
-      }, "Saldo: ", fmt(v.saldoAntes), " → ", fmt(v.saldoDespues)))), /*#__PURE__*/React.createElement("button", {
+      }, item.fechaKey, " · ", item.dia)), onEliminarNoVisita && /*#__PURE__*/React.createElement("button", {
         style: {
-          fontSize: 10,
-          color: "var(--color-text-danger)",
-          background: "none",
-          border: "none",
-          cursor: "pointer",
+          ...s.btnDanger,
+          fontSize: 11,
+          padding: "3px 8px",
+          marginLeft: "auto",
           flexShrink: 0
         },
         onClick: () => {
-          if (window.confirm("¿Eliminar este ajuste?")) onEliminarVenta(v.id);
+          if (window.confirm(`¿Eliminar "${esNoEsta ? "No estaba en casa" : "No quiso comprar"}" del ${item.fechaKey}?`)) onEliminarNoVisita(item.dia, item.fecha);
         }
       }, "Eliminar"));
-      if (esCambio) return /*#__PURE__*/React.createElement("div", {
+    };
+
+    // Fecha + hora en un solo formato, reutilizado en todas las tarjetas.
+    const fechaHoraTxt = v => v.fechaKey + (v.hora ? ` · ${v.hora}` : "");
+
+    const renderCobro = (v, mostrarFecha) => /*#__PURE__*/React.createElement("div", {
+      key: v.id,
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "flex-start",
+        padding: "10px 12px",
+        marginBottom: mostrarFecha ? 6 : 4,
+        background: "rgba(16,185,129,0.08)",
+        borderRadius: 10,
+        border: "0.5px solid rgba(16,185,129,0.3)"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 8,
+        alignItems: "flex-start",
+        flex: 1
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 18
+      }
+    }, "💳"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        flex: 1
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 13,
+        fontWeight: 700,
+        color: "#10b981"
+      }
+    }, "Cobro de deuda"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: "var(--color-text-tertiary)",
+        marginTop: 1
+      }
+    }, mostrarFecha ? fechaHoraTxt(v) : null, mostrarFecha ? " · " : "", v.pago), v.saldoAntes !== undefined && /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 12,
+        color: "var(--color-text-secondary)",
+        marginTop: 2
+      }
+    }, "Saldo antes: ", fmt(v.saldoAntes), " → después: ", fmt(v.saldoDespues)))), /*#__PURE__*/React.createElement("div", {
+      style: {
+        textAlign: "right",
+        flexShrink: 0,
+        marginLeft: 8
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 16,
+        fontWeight: 700,
+        color: "#10b981"
+      }
+    }, "+", fmt(v.pagadoNum)), /*#__PURE__*/React.createElement("button", {
+      style: {
+        fontSize: 10,
+        color: "var(--color-text-danger)",
+        background: "none",
+        border: "none",
+        cursor: "pointer",
+        marginTop: 4
+      },
+      onClick: () => {
+        if (window.confirm("¿Eliminar este cobro?")) onEliminarVenta(v.id);
+      }
+    }, "Eliminar"), !v.transConfirmada && onEditarMontoCobro && /*#__PURE__*/React.createElement("button", {
+      style: {
+        fontSize: 10,
+        color: "var(--color-accent)",
+        background: "none",
+        border: "none",
+        cursor: "pointer",
+        marginTop: 4,
+        display: "block"
+      },
+      onClick: () => {
+        const nuevo = window.prompt("Nuevo monto del cobro:", v.pagadoNum);
+        if (nuevo === null) return;
+        onEditarMontoCobro(v.id, nuevo);
+      }
+    }, "✏️ Editar monto")));
+
+    const renderAjuste = (v, mostrarFecha) => /*#__PURE__*/React.createElement("div", {
+      key: v.id,
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "flex-start",
+        padding: "10px 12px",
+        marginBottom: mostrarFecha ? 6 : 4,
+        background: "rgba(129,140,248,0.08)",
+        borderRadius: 10,
+        border: "0.5px solid rgba(129,140,248,0.3)"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 8,
+        alignItems: "flex-start",
+        flex: 1
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 18
+      }
+    }, "✏️"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        flex: 1
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 13,
+        fontWeight: 700,
+        color: "#818cf8"
+      }
+    }, "Ajuste de saldo"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 12,
+        color: "var(--color-text-secondary)",
+        marginTop: 2
+      }
+    }, v.obs?.replace("Ajuste: ", "")), mostrarFecha && /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: "var(--color-text-tertiary)",
+        marginTop: 1
+      }
+    }, fechaHoraTxt(v)), v.saldoAntes !== undefined && /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: "var(--color-text-tertiary)"
+      }
+    }, "Saldo: ", fmt(v.saldoAntes), " → ", fmt(v.saldoDespues)))), /*#__PURE__*/React.createElement("button", {
+      style: {
+        fontSize: 10,
+        color: "var(--color-text-danger)",
+        background: "none",
+        border: "none",
+        cursor: "pointer",
+        flexShrink: 0
+      },
+      onClick: () => {
+        if (window.confirm("¿Eliminar este ajuste?")) onEliminarVenta(v.id);
+      }
+    }, "Eliminar"));
+
+    const renderCambio = (v, mostrarFecha) => {
+      const esDevolucion = v._esDevolucion || false;
+      return /*#__PURE__*/React.createElement("div", {
         key: v.id,
         style: {
           display: "flex",
           justifyContent: "space-between",
           alignItems: "flex-start",
           padding: "10px 12px",
-          marginBottom: 6,
+          marginBottom: mostrarFecha ? 6 : 4,
           background: esDevolucion ? "rgba(29,158,117,0.08)" : "rgba(129,140,248,0.08)",
           borderRadius: 10,
           border: esDevolucion ? "0.5px solid rgba(29,158,117,0.3)" : "0.5px solid rgba(129,140,248,0.3)"
@@ -2563,7 +2564,13 @@ function DetalleCliente({
         style: {
           flex: 1
         }
-      }, /*#__PURE__*/React.createElement("div", {
+      }, mostrarFecha && /*#__PURE__*/React.createElement("div", {
+        style: {
+          fontSize: 11,
+          color: "var(--color-text-tertiary)",
+          marginBottom: 1
+        }
+      }, fechaHoraTxt(v), " · no se cobró"), /*#__PURE__*/React.createElement("div", {
         style: {
           fontSize: 13,
           fontWeight: 700,
@@ -2575,13 +2582,13 @@ function DetalleCliente({
           color: "var(--color-text-secondary)",
           marginTop: 2
         }
-      }, esDevolucion ? v.obs?.replace("Devolución: ", "") : v.obs?.replace("Cambio: ", "")), /*#__PURE__*/React.createElement("div", {
+      }, esDevolucion ? v.obs?.replace("Devolución: ", "") : v.obs?.replace("Cambio: ", "")), !mostrarFecha && /*#__PURE__*/React.createElement("div", {
         style: {
           fontSize: 11,
           color: "var(--color-text-tertiary)",
           marginTop: 1
         }
-      }, v.fechaKey, " · no se cobró"))), /*#__PURE__*/React.createElement("button", {
+      }, "no se cobró"))), /*#__PURE__*/React.createElement("button", {
         style: {
           fontSize: 10,
           color: "var(--color-text-danger)",
@@ -2594,122 +2601,181 @@ function DetalleCliente({
           if (window.confirm(esDevolucion ? "¿Eliminar esta devolución?" : "¿Eliminar este cambio?")) onEliminarVenta(v.id);
         }
       }, "Eliminar"));
+    };
+
+    const renderVenta = (v, mostrarFecha) => /*#__PURE__*/React.createElement("div", {
+      key: v.id,
+      style: {
+        marginBottom: mostrarFecha ? 6 : 4
+      }
+    }, editandoVentaId === v.id ? /*#__PURE__*/React.createElement(NuevaVenta, {
+      compacto: true,
+      ventaEditar: v,
+      cliente: cliente,
+      productos: productos,
+      ventasCliente: [],
+      // Traduce la firma "create" de NuevaVenta (con envases/opcionSaldo) a
+      // la firma más chica que espera editarVenta — misma lógica que usaba
+      // EditVenta antes de unificarse en este componente.
+      onGuardar: (detalle, pagoArg, montoArg, saldoApl, envPrest, envDev, obs, opcionSaldo, otroLeg, _saldoDelta, transConfirmadaArg) => {
+        if (opcionSaldo === "mixto_ef") {
+          onEditarVenta(v.id, detalle, "mixto", montoArg, saldoApl, obs, otroLeg, transConfirmadaArg);
+        } else if (opcionSaldo === "mixto_tr") {
+          onEditarVenta(v.id, detalle, "mixto", otroLeg, saldoApl, obs, montoArg, transConfirmadaArg);
+        } else {
+          onEditarVenta(v.id, detalle, pagoArg, montoArg, saldoApl, obs, undefined, transConfirmadaArg);
+        }
+        setEditandoVentaId(null);
+      },
+      onCancelar: () => setEditandoVentaId(null)
+    }) : /*#__PURE__*/React.createElement("div", {
+      style: {
+        padding: "10px 12px",
+        background: "rgba(59,130,246,0.06)",
+        borderRadius: 10,
+        border: "0.5px solid rgba(59,130,246,0.2)"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        marginBottom: 3,
+        alignItems: "center"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 6,
+        alignItems: "center"
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 16
+      }
+    }, "🛒"), mostrarFecha && /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 11,
+        color: "var(--color-text-tertiary)"
+      }
+    }, v.fechaKey || v.dia, v.hora ? ` · ${v.hora}` : "")), /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 15,
+        fontWeight: 700,
+        color: "#3b82f6"
+      }
+    }, fmt(v.neto))), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 13,
+        color: "var(--color-text-primary)",
+        marginBottom: 2,
+        paddingLeft: 22
+      }
+    }, v.detalle.map(d => `${d.nombre} ×${d.cantidad}`).join(" · ")), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: "var(--color-text-secondary)",
+        paddingLeft: 22,
+        marginBottom: v.envPrest?.length || v.envDev?.length ? 2 : 6
+      }
+    }, (() => {
+      const esMixto = (Number(v.montoTrans) || 0) > 0 && (Number(v.montoEfec) || 0) > 0;
+      if (esMixto) return `Mixto · ef ${fmt(v.montoEfec)} + tr ${fmt(v.montoTrans)}`;
+      return v.pago;
+    })(), v.desc > 0 ? ` · desc. ${fmt(v.desc)}` : "", v.saldoAplicado > 0 ? ` · saldo apl. ${fmt(v.saldoAplicado)}` : "", v.obs ? ` · ${v.obs.replace(/\s*\[Mixto:[^\]]*\]/g, "")}` : ""), v.pago === "fiado" && /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        fontWeight: 600,
+        color: v._pagada ? "#4dd9a0" : "var(--color-text-danger)",
+        paddingLeft: 22,
+        marginBottom: 6
+      }
+    }, v._pagada ? "✓ Pagada" : v._montoPagadoAcum > 0 ? `Debe ${fmt((v.neto || 0) - (v._montoPagadoAcum || 0))} · pagó ${fmt(v._montoPagadoAcum)} parcial` : `Debe ${fmt(v.neto || 0)}`), (v.envPrest?.length > 0 || v.envDev?.length > 0) && /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: "var(--color-text-warning)",
+        paddingLeft: 22,
+        marginBottom: 6
+      }
+    }, "🔁", (v.envPrest || []).filter(e => Number(e.cant) > 0).map(e => ` Prestó ${e.cant} ${e.prod}`).join(" ·"), v.envPrest?.some(e => Number(e.cant) > 0) && v.envDev?.some(e => Number(e.cant) > 0) ? " ·" : "", (v.envDev || []).filter(e => Number(e.cant) > 0).map(e => ` Devolvió ${e.cant} ${e.prod}`).join(" ·")), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        justifyContent: "flex-end",
+        gap: 6
+      }
+    }, /*#__PURE__*/React.createElement("button", {
+      style: {
+        ...s.btn,
+        fontSize: 11,
+        padding: "3px 8px"
+      },
+      onClick: () => setEditandoVentaId(v.id)
+    }, "Editar"), /*#__PURE__*/React.createElement("button", {
+      style: {
+        ...s.btnDanger,
+        fontSize: 11,
+        padding: "3px 8px"
+      },
+      onClick: () => {
+        if (window.confirm(`¿Eliminar venta de ${fmt(v.neto)}?`)) onEliminarVenta(v.id);
+      }
+    }, "Eliminar"))));
+
+    const renderOperacion = (v, mostrarFecha) => {
+      const esCobro = v.pagadoNum > 0 && v.neto === 0 && !v._esAjuste;
+      const esAjuste = v._esAjuste || false;
+      const esCambio = v._esCambio || false;
+      if (esCobro) return renderCobro(v, mostrarFecha);
+      if (esAjuste) return renderAjuste(v, mostrarFecha);
+      if (esCambio) return renderCambio(v, mostrarFecha);
+      return renderVenta(v, mostrarFecha);
+    };
+
+    // ── Agrupar operaciones de una misma visita ─────────────────────────
+    // Cuando venta + cambio/devolución + cobro de deuda se cargaron juntos
+    // (un solo toque de "Registrar venta") comparten día y hora exactos —
+    // se muestran en un solo recuadro, cada una con su color de siempre,
+    // para que se vea que fue una sola visita (pedido de Guillermo,
+    // 02/12/2026). Si no coinciden exactamente, cada una queda suelta
+    // como antes.
+    const grupos = [];
+    {
+      let i = 0;
+      while (i < todo.length) {
+        const it = todo[i];
+        if (it._esNoVisita || !it.hora) {
+          grupos.push([it]);
+          i++;
+          continue;
+        }
+        const grupo = [it];
+        let j = i + 1;
+        while (j < todo.length && !todo[j]._esNoVisita && todo[j].fechaKey === it.fechaKey && todo[j].hora === it.hora) {
+          grupo.push(todo[j]);
+          j++;
+        }
+        grupos.push(grupo);
+        i = j;
+      }
+    }
+    return grupos.map((grupo, gidx) => {
+      if (grupo[0]._esNoVisita) return renderNoVisita(grupo[0], gidx);
+      if (grupo.length === 1) return renderOperacion(grupo[0], true);
       return /*#__PURE__*/React.createElement("div", {
-        key: v.id,
+        key: "grp" + gidx,
         style: {
+          border: "0.5px solid var(--color-border-tertiary)",
+          borderRadius: 10,
+          padding: "8px 6px 2px",
           marginBottom: 6
         }
-      }, editandoVentaId === v.id ? /*#__PURE__*/React.createElement(NuevaVenta, {
-        compacto: true,
-        ventaEditar: v,
-        cliente: cliente,
-        productos: productos,
-        ventasCliente: [],
-        // Traduce la firma "create" de NuevaVenta (con envases/opcionSaldo) a
-        // la firma más chica que espera editarVenta — misma lógica que usaba
-        // EditVenta antes de unificarse en este componente.
-        onGuardar: (detalle, pagoArg, montoArg, saldoApl, envPrest, envDev, obs, opcionSaldo, otroLeg, _saldoDelta, transConfirmadaArg) => {
-          if (opcionSaldo === "mixto_ef") {
-            onEditarVenta(v.id, detalle, "mixto", montoArg, saldoApl, obs, otroLeg, transConfirmadaArg);
-          } else if (opcionSaldo === "mixto_tr") {
-            onEditarVenta(v.id, detalle, "mixto", otroLeg, saldoApl, obs, montoArg, transConfirmadaArg);
-          } else {
-            onEditarVenta(v.id, detalle, pagoArg, montoArg, saldoApl, obs, undefined, transConfirmadaArg);
-          }
-          setEditandoVentaId(null);
-        },
-        onCancelar: () => setEditandoVentaId(null)
-      }) : /*#__PURE__*/React.createElement("div", {
-        style: {
-          padding: "10px 12px",
-          background: "rgba(59,130,246,0.06)",
-          borderRadius: 10,
-          border: "0.5px solid rgba(59,130,246,0.2)"
-        }
       }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          display: "flex",
-          justifyContent: "space-between",
-          marginBottom: 3,
-          alignItems: "center"
-        }
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          display: "flex",
-          gap: 6,
-          alignItems: "center"
-        }
-      }, /*#__PURE__*/React.createElement("span", {
-        style: {
-          fontSize: 16
-        }
-      }, "🛒"), /*#__PURE__*/React.createElement("span", {
-        style: {
-          fontSize: 11,
-          color: "var(--color-text-tertiary)"
-        }
-      }, v.fechaKey || v.dia, v.hora ? ` · ${v.hora}` : "")), /*#__PURE__*/React.createElement("span", {
-        style: {
-          fontSize: 15,
-          fontWeight: 700,
-          color: "#3b82f6"
-        }
-      }, fmt(v.neto))), /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 13,
-          color: "var(--color-text-primary)",
-          marginBottom: 2,
-          paddingLeft: 22
-        }
-      }, v.detalle.map(d => `${d.nombre} ×${d.cantidad}`).join(" · ")), /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 11,
-          color: "var(--color-text-secondary)",
-          paddingLeft: 22,
-          marginBottom: v.envPrest?.length || v.envDev?.length ? 2 : 6
-        }
-      }, (() => {
-        const esMixto = (Number(v.montoTrans) || 0) > 0 && (Number(v.montoEfec) || 0) > 0;
-        if (esMixto) return `Mixto · ef ${fmt(v.montoEfec)} + tr ${fmt(v.montoTrans)}`;
-        return v.pago;
-      })(), v.desc > 0 ? ` · desc. ${fmt(v.desc)}` : "", v.saldoAplicado > 0 ? ` · saldo apl. ${fmt(v.saldoAplicado)}` : "", v.obs ? ` · ${v.obs.replace(/\s*\[Mixto:[^\]]*\]/g, "")}` : ""), v.pago === "fiado" && /*#__PURE__*/React.createElement("div", {
         style: {
           fontSize: 11,
           fontWeight: 600,
-          color: v._pagada ? "#4dd9a0" : "var(--color-text-danger)",
-          paddingLeft: 22,
-          marginBottom: 6
+          color: "var(--color-text-secondary)",
+          padding: "0 6px 6px"
         }
-      }, v._pagada ? "✓ Pagada" : v._montoPagadoAcum > 0 ? `Debe ${fmt((v.neto || 0) - (v._montoPagadoAcum || 0))} · pagó ${fmt(v._montoPagadoAcum)} parcial` : `Debe ${fmt(v.neto || 0)}`), (v.envPrest?.length > 0 || v.envDev?.length > 0) && /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 11,
-          color: "var(--color-text-warning)",
-          paddingLeft: 22,
-          marginBottom: 6
-        }
-      }, "🔁", (v.envPrest || []).filter(e => Number(e.cant) > 0).map(e => ` Prestó ${e.cant} ${e.prod}`).join(" ·"), v.envPrest?.some(e => Number(e.cant) > 0) && v.envDev?.some(e => Number(e.cant) > 0) ? " ·" : "", (v.envDev || []).filter(e => Number(e.cant) > 0).map(e => ` Devolvió ${e.cant} ${e.prod}`).join(" ·")), /*#__PURE__*/React.createElement("div", {
-        style: {
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 6
-        }
-      }, /*#__PURE__*/React.createElement("button", {
-        style: {
-          ...s.btn,
-          fontSize: 11,
-          padding: "3px 8px"
-        },
-        onClick: () => setEditandoVentaId(v.id)
-      }, "Editar"), /*#__PURE__*/React.createElement("button", {
-        style: {
-          ...s.btnDanger,
-          fontSize: 11,
-          padding: "3px 8px"
-        },
-        onClick: () => {
-          if (window.confirm(`¿Eliminar venta de ${fmt(v.neto)}?`)) onEliminarVenta(v.id);
-        }
-      }, "Eliminar"))));
+      }, "🕒 ", fechaHoraTxt(grupo[0]), " · misma visita"), grupo.map(v => renderOperacion(v, false)));
     });
   })())), /*#__PURE__*/React.createElement("details", {
     style: {
