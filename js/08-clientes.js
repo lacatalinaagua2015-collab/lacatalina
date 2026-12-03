@@ -66,7 +66,7 @@ const ClienteCard = /*#__PURE__*/React.memo(function ClienteCard({
         txt: `Mixto · ef ${fmt(ultima.montoEfec)} + tr ${fmt(ultima.montoTrans)}`
       } : {
         contado: { color: "#4dd9a0", txt: "Contado" },
-        transferencia: { color: ultima.transConfirmada ? "#4dd9a0" : "#f5b942", txt: ultima.transConfirmada ? "Transfer. ✅" : "Transfer. 🔴" },
+        transferencia: { color: ultima.transConfirmada ? "#4dd9a0" : "#f5b942", txt: "Transferencia" },
         fiado: { color: "var(--color-text-warning)", txt: "Fiado" }
       }[ultima.pago] || { color: "var(--color-text-secondary)", txt: ultima.pago };
       const aCobrar = ultima.aPagar != null ? ultima.aPagar : ultima.neto || 0;
@@ -348,7 +348,7 @@ const ClienteCard = /*#__PURE__*/React.memo(function ClienteCard({
         background: "rgba(29,158,117,0.15)",
         color: "#1D9E75"
       }
-    }, "⭐ Quedó a favor $", fmt(ventaHoyInfo.quedoAFavorHoy)), ventaHoyInfo && ventaHoyInfo.faltante > 0 && /*#__PURE__*/React.createElement("span", {
+    }, "⭐ Quedó a favor ", fmt(ventaHoyInfo.quedoAFavorHoy)), ventaHoyInfo && ventaHoyInfo.faltante > 0 && /*#__PURE__*/React.createElement("span", {
       style: {
         fontSize: 12,
         fontWeight: 700,
@@ -357,7 +357,7 @@ const ClienteCard = /*#__PURE__*/React.memo(function ClienteCard({
         background: "var(--color-background-danger)",
         color: "var(--color-text-danger)"
       }
-    }, "🔴 Debe $", fmt(ventaHoyInfo.faltante)))), /*#__PURE__*/React.createElement("div", {
+    }, "🔴 Debe ", fmt(ventaHoyInfo.faltante)))), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         flexDirection: "column",
