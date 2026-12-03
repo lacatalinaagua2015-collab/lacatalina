@@ -2762,7 +2762,22 @@ function App() {
       clienteId: c.id,
       cliente: c.nombre,
       dia: diaActual,
-      fechaKey: new Date().toLocaleDateString("en-CA"),
+      // BUG REPORTADO 03/12/2026 (caso real: "Bueno Lucía"): acá siempre se
+      // usaba la fecha REAL del sistema (new Date()), sin importar qué día
+      // se estaba trabajando. Si Guillermo cambiaba el selector a un día
+      // futuro (ej. pasarse a "Viernes" el jueves, para una entrega ya
+      // decidida) y registraba la venta, esta quedaba fechada con el jueves
+      // real — pero la lista de Clientes de "Viernes" marca "atendido"
+      // comparando ventas contra fechaActual (el viernes elegido, ver
+      // selectorFechaClientes/onIrClientes más abajo). Nunca coincidían:
+      // el cliente seguía apareciendo pendiente aunque la venta ya estuviera
+      // guardada, y Guillermo terminó repitiendo el registro 7 veces.
+      // Ahora la venta se fecha con fechaActual (el día de trabajo elegido),
+      // igual que la planilla/caja/stock de esa misma sesión — mismo campo
+      // que ya usa jarvisAbrirVenta para esto (ver comentario ahí). Sólo si
+      // fechaActual no está seteada (no debería pasar) se usa la fecha real
+      // como respaldo.
+      fechaKey: fechaActual || new Date().toLocaleDateString("en-CA"),
       fecha: new Date().toLocaleString("es-AR"),
       hora: new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }),
       detalle,
