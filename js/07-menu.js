@@ -1625,7 +1625,6 @@ function DetalleVentasDia({
     const cli = (clientes || []).find(x => x.id === v.clienteId);
     const dir = cli ? direccionCliente(cli) : "";
     const esNuevo = !!(cli && cli.creadoFecha === fecha);
-    const deudaPagada = Math.max(0, (v.pagadoNum || 0) - (v.neto || 0));
     const fmtEnv = arr => (arr || []).filter(e => e.prod && Number(e.cant) > 0).map(e => `${e.cant} ${e.prod}`).join(", ");
     const prestStr = fmtEnv(v.envPrest);
     const devStr = fmtEnv(v.envDev);
@@ -1637,6 +1636,18 @@ function DetalleVentasDia({
     const esCambio = v._esCambio || false;
     const esDevolucion = v._esDevolucion || false;
     const esCompraReal = !esCobro && !esAjuste && !esCambio;
+    // Cuánto de lo pagado de más canceló una deuda que YA existía, cuánto
+    // quedó como saldo a favor nuevo, y cuánto faltó pagar (fiado) — antes
+    // todo lo pagado de más se etiquetaba siempre "Pagó deuda", aunque el
+    // cliente no debiera nada (pedido de Guillermo, 03/12/2026: caso real
+    // de un cliente sin deuda al que se le marcaba "Pagó deuda" por haber
+    // dado unos pesos de más, cuando en realidad le quedó a favor).
+    const aCobrarVenta = v.aPagar != null ? v.aPagar : v.neto || 0;
+    const excedente = Math.max(0, (v.pagadoNum || 0) - aCobrarVenta);
+    const faltante = Math.max(0, aCobrarVenta - (v.pagadoNum || 0));
+    const saldoTrasAplicar = (v.saldoAntes || 0) - (v.saldoAplicado || 0);
+    const deudaPagada = Math.min(excedente, Math.max(0, -saldoTrasAplicar));
+    const quedoAFavor = excedente - deudaPagada;
     const cardStyle = {
       padding: "10px 16px",
       borderBottom: idx < ventas.length - 1 ? "0.5px solid var(--color-border-tertiary)" : "none",
@@ -1667,8 +1678,16 @@ function DetalleVentasDia({
     }
     // Fila de acciones al pie de cada tarjeta: registrar envases prestados/
     // devueltos del cliente (mismo panel "♻️ Envases" que en Gestión/perfil),
-    // editar (solo compras reales) y eliminar.
-    const accionesRow = cli ? /*#__PURE__*/React.createElement(PieEnvases, {
+    // editar (solo compras reales) y eliminar. Antes estos botones (en
+    // pastilla, con color de fondo) pesaban visualmente más que el cliente,
+    // la dirección y la venta — ahora quedan como texto simple y atenuado,
+    // para que lo que resalte sea la venta, no los botones (pedido de
+    // Guillermo, 03/12/2026).
+    const accionesRow = cli ? /*#__PURE__*/React.createElement("div", {
+      style: {
+        opacity: 0.8
+      }
+    }, /*#__PURE__*/React.createElement(PieEnvases, {
       c: cli,
       ventas: todasLasVentas || [],
       productos: productos,
@@ -1676,22 +1695,28 @@ function DetalleVentasDia({
       onPerdidaCliente: onPerdidaCliente
     }, esCompraReal && /*#__PURE__*/React.createElement("button", {
       style: {
-        ...s.btn,
         fontSize: 11,
-        padding: "3px 8px"
+        color: "var(--color-text-secondary)",
+        background: "none",
+        border: "none",
+        cursor: "pointer",
+        padding: "3px 6px"
       },
       onClick: () => setEditandoVentaId(v.id)
     }, "✏️ Editar"), /*#__PURE__*/React.createElement("button", {
       style: {
-        ...s.btnDanger,
         fontSize: 11,
-        padding: "3px 8px"
+        color: "var(--color-text-danger)",
+        background: "none",
+        border: "none",
+        cursor: "pointer",
+        padding: "3px 6px"
       },
       onClick: () => {
         const tipo = esCobro ? "este cobro" : esAjuste ? "este ajuste" : esDevolucion ? "esta devolución" : esCambio ? "este cambio" : "esta venta";
         if (window.confirm(`¿Eliminar ${tipo}?`)) onEliminarVenta(v.id);
       }
-    }, "🗑 Eliminar")) : null;
+    }, "🗑 Eliminar"))) : null;
     return /*#__PURE__*/React.createElement("div", {
       key: v.id,
       style: cardStyle
@@ -1709,8 +1734,8 @@ function DetalleVentasDia({
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
-        fontSize: 13,
-        fontWeight: 500,
+        fontSize: 16,
+        fontWeight: 700,
         color: "var(--color-text-primary)"
       }
     }, v.cliente), (v.pago === "transferencia" || esMixto) ? /*#__PURE__*/React.createElement("button", {
@@ -1813,15 +1838,15 @@ function DetalleVentasDia({
       }
     }, "🕐 ", v.hora), dir && /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: 11,
-        color: "var(--color-text-tertiary)",
+        fontSize: 12.5,
+        color: "var(--color-text-secondary)",
         marginTop: 2
       }
     }, "📍 ", dir)), /*#__PURE__*/React.createElement("span", {
       style: {
-        fontSize: 14,
-        fontWeight: 500,
-        color: "var(--color-text-primary)"
+        fontSize: 16,
+        fontWeight: 700,
+        color: "var(--color-accent)"
       }
     }, fmt(v.neto || 0))), (v.detalle || []).map((d, di) => /*#__PURE__*/React.createElement("div", {
       key: di,
@@ -1832,15 +1857,16 @@ function DetalleVentasDia({
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
-        fontSize: 12,
-        color: "var(--color-text-secondary)"
+        fontSize: 13.5,
+        fontWeight: 500,
+        color: "var(--color-text-primary)"
       }
     }, d.nombre, " × ", d.cantidad), /*#__PURE__*/React.createElement("span", {
       style: {
-        fontSize: 12,
-        color: "var(--color-text-tertiary)"
+        fontSize: 13,
+        color: "var(--color-text-secondary)"
       }
-    }, fmt(d.total)))), (v.saldoAplicado > 0 || deudaPagada > 0 || prestStr || devStr) && /*#__PURE__*/React.createElement("div", {
+    }, fmt(d.total)))), (v.saldoAplicado > 0 || deudaPagada > 0 || quedoAFavor > 0 || faltante > 0 || prestStr || devStr) && /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         flexDirection: "column",
@@ -1857,10 +1883,23 @@ function DetalleVentasDia({
       }
     }, "Saldo a favor aplicado: −", fmt(v.saldoAplicado)), deudaPagada > 0 && /*#__PURE__*/React.createElement("span", {
       style: {
-        fontSize: 11,
+        fontSize: 12,
+        fontWeight: 600,
         color: "var(--color-text-success)"
       }
-    }, "💵 Pagó deuda: +", fmt(deudaPagada)), prestStr && /*#__PURE__*/React.createElement("span", {
+    }, "💵 Pagó deuda: +", fmt(deudaPagada)), quedoAFavor > 0 && /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 12,
+        fontWeight: 600,
+        color: "var(--color-text-success)"
+      }
+    }, "⭐ Quedó a favor: +", fmt(quedoAFavor)), esCompraReal && faltante > 0 && /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 12,
+        fontWeight: 600,
+        color: "var(--color-text-danger)"
+      }
+    }, "🔴 Debe: ", fmt(faltante)), prestStr && /*#__PURE__*/React.createElement("span", {
       style: {
         fontSize: 11,
         fontWeight: 600,

@@ -50,6 +50,32 @@ const ClienteCard = /*#__PURE__*/React.memo(function ClienteCard({
     // aparece acá (ver 19/11/2026).
     const PRODS_BADGE = (productos || []).filter(p => p.trackStock !== false).map(p => [claveStockDeProducto(p), p.nombre]);
     const esMetalico = esMetalicoLC();
+    // Detalle de lo vendido HOY a este cliente (no confundir con los
+    // badges de arriba, que son los envases FIJOS que tiene en su casa) —
+    // pedido de Guillermo (03/12/2026): mientras se arma la planilla, no se
+    // veía qué se le había vendido ni cómo pagó, solo los envases que
+    // posee. Se agrega aparte, sin sacar nada de lo que ya había.
+    const ventasHoyReales = (todasVentas || ventas).filter(v => v.clienteId === c.id && v.fechaKey === fecha && !v._esCobro && !v._esAjuste && !v._esCambio && !v._esMixtoTrans);
+    const ventaHoyInfo = (() => {
+      if (!ventasHoyReales.length) return null;
+      const ultima = ventasHoyReales[ventasHoyReales.length - 1];
+      const detalleTxt = ventasHoyReales.flatMap(v => v.detalle || []).map(d => `${d.nombre} ×${d.cantidad}`).join(", ");
+      const esMixto = (Number(ultima.montoTrans) || 0) > 0 && (Number(ultima.montoEfec) || 0) > 0;
+      const pagoInfo = esMixto ? {
+        color: ultima.transConfirmada ? "#4dd9a0" : "#f5b942",
+        txt: `Mixto · ef ${fmt(ultima.montoEfec)} + tr ${fmt(ultima.montoTrans)}`
+      } : {
+        contado: { color: "#4dd9a0", txt: "Contado" },
+        transferencia: { color: ultima.transConfirmada ? "#4dd9a0" : "#f5b942", txt: ultima.transConfirmada ? "Transfer. ✅" : "Transfer. 🔴" },
+        fiado: { color: "var(--color-text-warning)", txt: "Fiado" }
+      }[ultima.pago] || { color: "var(--color-text-secondary)", txt: ultima.pago };
+      const aCobrar = ultima.aPagar != null ? ultima.aPagar : ultima.neto || 0;
+      const excedente = Math.max(0, (ultima.pagadoNum || 0) - aCobrar);
+      const faltante = Math.max(0, aCobrar - (ultima.pagadoNum || 0));
+      const saldoTrasAplicar = (ultima.saldoAntes || 0) - (ultima.saldoAplicado || 0);
+      const quedoAFavorHoy = Math.max(0, excedente - Math.max(0, -saldoTrasAplicar));
+      return { detalleTxt, pagoInfo, monto: ultima.pagadoNum != null ? ultima.pagadoNum : ultima.neto || 0, faltante, quedoAFavorHoy };
+    })();
     return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       style: {
         ...s.card,
@@ -295,7 +321,43 @@ const ClienteCard = /*#__PURE__*/React.memo(function ClienteCard({
       style: s.badge("danger")
     }, "No quiso"), c.saldo > 0 && /*#__PURE__*/React.createElement("span", {
       style: s.badge("success")
-    }, "A favor ", fmt(c.saldo)))), /*#__PURE__*/React.createElement("div", {
+    }, "A favor ", fmt(c.saldo)), ventaHoyInfo && /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 12.5,
+        fontWeight: 600,
+        padding: "5px 11px",
+        borderRadius: esMetalico ? 999 : 20,
+        background: "rgba(93,170,255,0.12)",
+        color: "#5daaff"
+      }
+    }, "🛒 ", ventaHoyInfo.detalleTxt), ventaHoyInfo && /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 12,
+        fontWeight: 700,
+        padding: "4px 10px",
+        borderRadius: esMetalico ? 999 : 20,
+        background: "var(--color-background-info)",
+        color: ventaHoyInfo.pagoInfo.color
+      }
+    }, ventaHoyInfo.pagoInfo.txt, " · ", fmt(ventaHoyInfo.monto)), ventaHoyInfo && ventaHoyInfo.quedoAFavorHoy > 0 && /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 12,
+        fontWeight: 700,
+        padding: "4px 10px",
+        borderRadius: esMetalico ? 999 : 20,
+        background: "rgba(29,158,117,0.15)",
+        color: "#1D9E75"
+      }
+    }, "⭐ Quedó a favor $", fmt(ventaHoyInfo.quedoAFavorHoy)), ventaHoyInfo && ventaHoyInfo.faltante > 0 && /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 12,
+        fontWeight: 700,
+        padding: "4px 10px",
+        borderRadius: esMetalico ? 999 : 20,
+        background: "var(--color-background-danger)",
+        color: "var(--color-text-danger)"
+      }
+    }, "🔴 Debe $", fmt(ventaHoyInfo.faltante)))), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         flexDirection: "column",
