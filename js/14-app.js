@@ -2768,6 +2768,12 @@ function App() {
       detalle,
       pago: pagoReal,
       obs: (obs || "") + obsExtra,
+      // Saldo del cliente ANTES de esta venta — para poder distinguir en la
+      // planilla si lo que pagó de más "canceló una deuda" o "quedó a
+      // favor" (pedido de Guillermo, 03/12/2026: caso real donde a un
+      // cliente sin deuda se le marcaba "Pagó deuda" por haber dado unos
+      // pesos de más, cuando en realidad le quedó a favor).
+      saldoAntes: c.saldo || 0,
       saldoAplicado: saldoAplicado || 0,
       envPrest: envPrestFinal,
       envDev: (envDev || []).filter(e => e.prod && e.cant),
