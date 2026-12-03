@@ -2750,6 +2750,19 @@ function DetalleCliente({
         },
         onCancelar: () => setEditandoVentaId(null)
       }));
+      // BUG REPORTADO 03/12/2026 (caso real: "Colima", pagó $12.000 de
+      // deuda vieja + $12.600 de una compra contado): acá (historial del
+      // perfil del cliente) solo se mostraba el estado de deuda para
+      // ventas fiado — una venta contado/transferencia pagada de más para
+      // cancelar una deuda anterior no mostraba ningún aviso de "Pagó
+      // deuda" (la misma info ya se agregó en la Planilla y en la lista de
+      // Clientes — ver 07-menu.js/reconstruirSaldoAntes en 03-utils.js).
+      const aCobrarV = v.aPagar != null ? v.aPagar : v.neto || 0;
+      const excedenteV = Math.max(0, (v.pagadoNum || 0) - aCobrarV);
+      const saldoAntesV = v.saldoAntes != null ? v.saldoAntes : reconstruirSaldoAntes(v, cliente, ventas);
+      const saldoTrasAplicarV = saldoAntesV - (v.saldoAplicado || 0);
+      const deudaPagadaV = v.pago === "fiado" ? 0 : Math.min(excedenteV, Math.max(0, -saldoTrasAplicarV));
+      const quedoAFavorV = v.pago === "fiado" ? 0 : excedenteV - deudaPagadaV;
       const tarjeta = /*#__PURE__*/React.createElement("div", {
         style: {
           padding: "10px 12px",
@@ -2800,7 +2813,15 @@ function DetalleCliente({
           paddingLeft: 22,
           marginBottom: 6
         }
-      }, v._pagada ? "✓ Pagada" : v._montoPagadoAcum > 0 ? `Debe ${fmt((v.neto || 0) - (v._montoPagadoAcum || 0))} · pagó ${fmt(v._montoPagadoAcum)} parcial` : `Debe ${fmt(v.neto || 0)}`), (v.envPrest?.length > 0 || v.envDev?.length > 0) && /*#__PURE__*/React.createElement("div", {
+      }, v._pagada ? "✓ Pagada" : v._montoPagadoAcum > 0 ? `Debe ${fmt((v.neto || 0) - (v._montoPagadoAcum || 0))} · pagó ${fmt(v._montoPagadoAcum)} parcial` : `Debe ${fmt(v.neto || 0)}`), (deudaPagadaV > 0 || quedoAFavorV > 0) && /*#__PURE__*/React.createElement("div", {
+        style: {
+          fontSize: 11,
+          fontWeight: 600,
+          color: "#4dd9a0",
+          paddingLeft: 22,
+          marginBottom: 6
+        }
+      }, deudaPagadaV > 0 && `💵 Pagó deuda: +${fmt(deudaPagadaV)}`, deudaPagadaV > 0 && quedoAFavorV > 0 && " · ", quedoAFavorV > 0 && `⭐ Quedó a favor: +${fmt(quedoAFavorV)}`), (v.envPrest?.length > 0 || v.envDev?.length > 0) && /*#__PURE__*/React.createElement("div", {
         style: {
           fontSize: 11,
           color: "var(--color-text-warning)",
