@@ -72,7 +72,6 @@ const ClienteCard = /*#__PURE__*/React.memo(function ClienteCard({
       const aCobrar = ultima.aPagar != null ? ultima.aPagar : ultima.neto || 0;
       const excedente = Math.max(0, (ultima.pagadoNum || 0) - aCobrar);
       const faltante = Math.max(0, aCobrar - (ultima.pagadoNum || 0));
-      const saldoTrasAplicar = (ultima.saldoAntes || 0) - (ultima.saldoAplicado || 0);
       // BUG REPORTADO 03/12/2026 (caso real: "Argañaraz"): en fiado,
       // pagadoNum siempre es 0 (no se cobra nada en el momento) — acá se
       // mostraba igual "Fiado · $0" porque pagadoNum (0) no es null y
@@ -81,21 +80,20 @@ const ClienteCard = /*#__PURE__*/React.memo(function ClienteCard({
       // falta la pastilla roja "Debe" aparte (duplicaba lo mismo que
       // "Fiado · $X").
       const esFiado = ultima.pago === "fiado";
-      // Mismo caso que en la planilla (07-menu.js): saldoAntes recién se
-      // empezó a guardar hoy a las 14:26 — ventas de antes no lo tienen, y
-      // acá se mostraba igual como "Quedó a favor" aunque en realidad
-      // podría haber sido un pago de deuda real. Sin ese dato, mostrar
-      // algo neutral en vez de afirmar algo que puede estar mal.
-      const sinDatoSaldo = ultima.saldoAntes == null && excedente > 0;
-      const quedoAFavorHoy = sinDatoSaldo ? 0 : Math.max(0, excedente - Math.max(0, -saldoTrasAplicar));
-      const pagoDeMasHoy = sinDatoSaldo ? excedente : 0;
+      // Mismo caso que en la planilla (07-menu.js, caso real: "Colima"):
+      // saldoAntes recién se empezó a guardar hoy a las 14:26 — ventas de
+      // antes no lo tienen. Se reconstruye a partir del saldo actual del
+      // cliente y lo que pasó después (reconstruirSaldoAntes, 03-utils.js)
+      // en vez de asumir "sin deuda" por defecto.
+      const saldoAntesEfectivo = ultima.saldoAntes != null ? ultima.saldoAntes : reconstruirSaldoAntes(ultima, c, todasVentas || ventas);
+      const saldoTrasAplicar = saldoAntesEfectivo - (ultima.saldoAplicado || 0);
+      const quedoAFavorHoy = Math.max(0, excedente - Math.max(0, -saldoTrasAplicar));
       return {
         detalleTxt,
         pagoInfo,
         monto: esFiado ? aCobrar : ultima.pagadoNum != null ? ultima.pagadoNum : ultima.neto || 0,
         faltante,
         quedoAFavorHoy,
-        pagoDeMasHoy,
         esFiado
       };
     })();
@@ -371,16 +369,7 @@ const ClienteCard = /*#__PURE__*/React.memo(function ClienteCard({
         background: "rgba(29,158,117,0.15)",
         color: "#1D9E75"
       }
-    }, "⭐ Quedó a favor ", fmt(ventaHoyInfo.quedoAFavorHoy)), ventaHoyInfo && ventaHoyInfo.pagoDeMasHoy > 0 && /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 12,
-        fontWeight: 600,
-        padding: "4px 10px",
-        borderRadius: esMetalico ? 999 : 20,
-        background: "var(--color-background-info)",
-        color: "var(--color-text-secondary)"
-      }
-    }, "💰 Pagó de más ", fmt(ventaHoyInfo.pagoDeMasHoy)), ventaHoyInfo && ventaHoyInfo.faltante > 0 && !ventaHoyInfo.esFiado && /*#__PURE__*/React.createElement("span", {
+    }, "⭐ Quedó a favor ", fmt(ventaHoyInfo.quedoAFavorHoy)), ventaHoyInfo && ventaHoyInfo.faltante > 0 && !ventaHoyInfo.esFiado && /*#__PURE__*/React.createElement("span", {
       style: {
         fontSize: 12,
         fontWeight: 700,

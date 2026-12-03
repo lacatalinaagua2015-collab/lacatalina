@@ -1645,20 +1645,18 @@ function DetalleVentasDia({
     const aCobrarVenta = v.aPagar != null ? v.aPagar : v.neto || 0;
     const excedente = Math.max(0, (v.pagadoNum || 0) - aCobrarVenta);
     const faltante = Math.max(0, aCobrarVenta - (v.pagadoNum || 0));
-    const saldoTrasAplicar = (v.saldoAntes || 0) - (v.saldoAplicado || 0);
     // BUG REPORTADO 03/12/2026 (caso real: "Colima"): saldoAntes recién se
     // empezó a guardar en cada venta hoy a las 14:26 — las ventas de ANTES
-    // de esa hora no lo tienen, y el "|| 0" de arriba las trataba como si
+    // de esa hora no lo tienen, y el "|| 0" de antes las trataba como si
     // nunca hubieran tenido deuda, etiquetando como "Quedó a favor" lo que
-    // en realidad fue el pago de una deuda real. Para esas ventas viejas
-    // (sin el dato) no se puede saber con certeza si fue deuda pagada o
-    // saldo nuevo — mejor mostrar algo neutral ("Pagó de más") que afirmar
-    // algo que puede estar mal. Las ventas de hoy en adelante (ya con
-    // saldoAntes guardado) siguen mostrando el detalle exacto.
-    const sinDatoSaldo = v.saldoAntes == null && excedente > 0;
-    const deudaPagada = sinDatoSaldo ? 0 : Math.min(excedente, Math.max(0, -saldoTrasAplicar));
-    const quedoAFavor = sinDatoSaldo ? 0 : excedente - deudaPagada;
-    const pagoDeMas = sinDatoSaldo ? excedente : 0;
+    // en realidad fue el pago de una deuda real. Para esos casos viejos se
+    // reconstruye el saldo de antes a partir del saldo actual del cliente
+    // y lo que pasó después (ver reconstruirSaldoAntes en 03-utils.js) —
+    // así no hace falta el dato guardado para que la etiqueta sea exacta.
+    const saldoAntesEfectivo = v.saldoAntes != null ? v.saldoAntes : reconstruirSaldoAntes(v, cli, todasLasVentas);
+    const saldoTrasAplicar = saldoAntesEfectivo - (v.saldoAplicado || 0);
+    const deudaPagada = Math.min(excedente, Math.max(0, -saldoTrasAplicar));
+    const quedoAFavor = excedente - deudaPagada;
     const cardStyle = {
       padding: "10px 16px",
       borderBottom: idx < ventas.length - 1 ? "0.5px solid var(--color-border-tertiary)" : "none",
@@ -1877,7 +1875,7 @@ function DetalleVentasDia({
         fontSize: 13,
         color: "var(--color-text-secondary)"
       }
-    }, fmt(d.total)))), (v.saldoAplicado > 0 || deudaPagada > 0 || quedoAFavor > 0 || pagoDeMas > 0 || faltante > 0 || prestStr || devStr) && /*#__PURE__*/React.createElement("div", {
+    }, fmt(d.total)))), (v.saldoAplicado > 0 || deudaPagada > 0 || quedoAFavor > 0 || faltante > 0 || prestStr || devStr) && /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         flexDirection: "column",
@@ -1904,13 +1902,7 @@ function DetalleVentasDia({
         fontWeight: 600,
         color: "var(--color-text-success)"
       }
-    }, "⭐ Quedó a favor: +", fmt(quedoAFavor)), pagoDeMas > 0 && /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 12,
-        fontWeight: 600,
-        color: "var(--color-text-secondary)"
-      }
-    }, "💰 Pagó de más: +", fmt(pagoDeMas)), esCompraReal && faltante > 0 && /*#__PURE__*/React.createElement("span", {
+    }, "⭐ Quedó a favor: +", fmt(quedoAFavor)), esCompraReal && faltante > 0 && /*#__PURE__*/React.createElement("span", {
       style: {
         fontSize: 12,
         fontWeight: 600,

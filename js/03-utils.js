@@ -114,6 +114,26 @@ function prestadoClienteDe(c, k, ventasHistoricas) {
   });
   return Math.max(0, n + (Number(c.envAjuste?.[k]) || 0));
 }
+// Reconstruye cuánto era el saldo de un cliente ANTES de una venta/cobro/
+// ajuste puntual que no tiene guardado su propio "saldoAntes" (registros de
+// antes del 03/12/2026 14:26, cuando se empezó a guardar ese dato en cada
+// uno — ver comentario en registrarVenta, 14-app.js. Caso real: "Colima",
+// venta de las 10:14 ese mismo día, antes del arreglo).
+// Cada registro que afecta el saldo (venta, cobro de deuda, ajuste, cambio
+// de envase) ya guarda su propio "saldoDelta" — cuánto sumó o restó al
+// saldo en su momento. Entonces el saldo ACTUAL del cliente siempre es:
+//   saldoActual = saldoAntes(v) + (suma de saldoDelta de v y todo lo que
+//   pasó DESPUÉS, por id — que es un timestamp creciente)
+// Despejando: saldoAntes(v) = saldoActual − esa misma suma. No hace falta
+// tocar la base de datos ni saber el saldo "original" del cliente, solo lo
+// que pasó desde v hasta ahora — por eso esto se puede calcular siempre,
+// al vuelo, con los mismos datos que ya se tienen en pantalla.
+function reconstruirSaldoAntes(v, c, ventasHistoricas) {
+  if (!c) return 0;
+  const posteriores = (ventasHistoricas || []).filter(x => x.clienteId === c.id && x.id >= v.id);
+  const sumaPosterior = posteriores.reduce((a, x) => a + (Number(x.saldoDelta) || 0), 0);
+  return (Number(c.saldo) || 0) - sumaPosterior;
+}
 function debounceSave(fn) {
   _saveQueue = fn;
   if (_saveTimer) clearTimeout(_saveTimer);
