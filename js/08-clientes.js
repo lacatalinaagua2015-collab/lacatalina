@@ -87,13 +87,21 @@ const ClienteCard = /*#__PURE__*/React.memo(function ClienteCard({
       // en vez de asumir "sin deuda" por defecto.
       const saldoAntesEfectivo = ultima.saldoAntes != null ? ultima.saldoAntes : reconstruirSaldoAntes(ultima, c, todasVentas || ventas);
       const saldoTrasAplicar = saldoAntesEfectivo - (ultima.saldoAplicado || 0);
-      const quedoAFavorHoy = Math.max(0, excedente - Math.max(0, -saldoTrasAplicar));
+      // BUG REPORTADO 03/12/2026 (caso real: "Colima", pagó $12.000 de
+      // deuda vieja + $12.600 de la compra de hoy): acá solo se calculaba
+      // y mostraba "Quedó a favor" — la parte de "Pagó deuda" se calculaba
+      // bien (ver deudaPagada en 07-menu.js) pero nunca se armaba ni se
+      // mostraba acá, entonces cuando TODO lo pagado de más cancelaba
+      // deuda (sin dejar nada a favor) no aparecía ningún aviso.
+      const deudaPagadaHoy = Math.min(excedente, Math.max(0, -saldoTrasAplicar));
+      const quedoAFavorHoy = excedente - deudaPagadaHoy;
       return {
         detalleTxt,
         pagoInfo,
         monto: esFiado ? aCobrar : ultima.pagadoNum != null ? ultima.pagadoNum : ultima.neto || 0,
         faltante,
         quedoAFavorHoy,
+        deudaPagadaHoy,
         esFiado
       };
     })();
@@ -360,7 +368,16 @@ const ClienteCard = /*#__PURE__*/React.memo(function ClienteCard({
         background: "var(--color-background-info)",
         color: ventaHoyInfo.pagoInfo.color
       }
-    }, ventaHoyInfo.pagoInfo.txt, " · ", fmt(ventaHoyInfo.monto)), ventaHoyInfo && ventaHoyInfo.quedoAFavorHoy > 0 && /*#__PURE__*/React.createElement("span", {
+    }, ventaHoyInfo.pagoInfo.txt, " · ", fmt(ventaHoyInfo.monto)), ventaHoyInfo && ventaHoyInfo.deudaPagadaHoy > 0 && /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 12,
+        fontWeight: 700,
+        padding: "4px 10px",
+        borderRadius: esMetalico ? 999 : 20,
+        background: "rgba(29,158,117,0.15)",
+        color: "#1D9E75"
+      }
+    }, "💵 Pagó deuda ", fmt(ventaHoyInfo.deudaPagadaHoy)), ventaHoyInfo && ventaHoyInfo.quedoAFavorHoy > 0 && /*#__PURE__*/React.createElement("span", {
       style: {
         fontSize: 12,
         fontWeight: 700,
