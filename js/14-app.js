@@ -4038,6 +4038,21 @@ function App() {
       const yaIniciado = planillas[`${diaActual}_${fk}`]?.iniciado;
       irA(yaIniciado ? "clientes" : "inicioReparto");
     },
+    onIrGeneral: fk => {
+      setFechaActual(fk);
+      irA("planillaGeneral");
+    },
+    onVolver: () => irA("menu")
+  }), pantalla === "planillaGeneral" && /*#__PURE__*/React.createElement(PlanillaGeneral, {
+    fecha: fechaActual,
+    dias: Object.keys(planillas || {}).filter(k => k.endsWith(`_${fechaActual}`)).map(k => k.slice(0, k.length - fechaActual.length - 1)),
+    ventas: ventas,
+    clientes: clientes,
+    onVerPlanilla: d => {
+      setDiaActual(d);
+      setOrigenFecha("general");
+      irA("planilla");
+    },
     onVolver: () => irA("menu")
   }), pantalla === "planilla" && /*#__PURE__*/React.createElement(PlanillaDelDia, {
     dia: diaActual,
@@ -4071,11 +4086,11 @@ function App() {
     casaUbicacion: (() => { try { return JSON.parse(localStorage.getItem("cat_casa_ubicacion_v1")) || CASA_UBICACION_DEFAULT; } catch { return CASA_UBICACION_DEFAULT; } })(),
     onGuardar: d => {
       savePlanilla(`${diaActual}_${fechaActual}`, d);
-      if (!d._diaCerrado) irA(origenFecha === "atajo" ? "atajoPlanillaSemana" : origenFecha === "menu" ? "menu" : "selectorFechaPlanilla");
+      if (!d._diaCerrado) irA(origenFecha === "atajo" ? "atajoPlanillaSemana" : origenFecha === "menu" ? "menu" : origenFecha === "general" ? "planillaGeneral" : "selectorFechaPlanilla");
       // Si es cierre de d\xc3\xada, no navega: setMostrarCierre(false) vuelve a la planilla normal
     },
     onAutoGuardar: d => savePlanilla(`${diaActual}_${fechaActual}`, d),
-    onVolver: () => irA(origenFecha === "atajo" ? "atajoPlanillaSemana" : origenFecha === "menu" ? "menu" : "selectorFechaPlanilla"),
+    onVolver: () => irA(origenFecha === "atajo" ? "atajoPlanillaSemana" : origenFecha === "menu" ? "menu" : origenFecha === "general" ? "planillaGeneral" : "selectorFechaPlanilla"),
     noVisitas: noVisitas,
     // Editar/eliminar venta y registrar envases prestados/devueltos directo
     // desde la Planilla del día (antes solo se podía desde el perfil del
@@ -4159,6 +4174,10 @@ function App() {
       // ir directo a la lista de clientes (mismo criterio que selectorFechaPlanilla).
       const yaIniciado = planillas[`${diaActual}_${fk}`]?.iniciado;
       irA(yaIniciado ? "clientes" : "inicioReparto");
+    },
+    onIrGeneral: fk => {
+      setFechaActual(fk);
+      irA("planillaGeneral");
     },
     onVolver: () => irA("menu")
   }), pantalla === "inicioReparto" && /*#__PURE__*/React.createElement(InicioReparto, {
