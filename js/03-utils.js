@@ -134,6 +134,38 @@ function reconstruirSaldoAntes(v, c, ventasHistoricas) {
   const sumaPosterior = posteriores.reduce((a, x) => a + (Number(x.saldoDelta) || 0), 0);
   return (Number(c.saldo) || 0) - sumaPosterior;
 }
+// Resumen de plata/entregas de UNA planilla (dia+fecha), para la "Planilla
+// general" que junta 2 repartos de dias distintos con la misma fecha real
+// (pedido de Guillermo, 2026-12-07: reparto de Martes hecho a la mañana del
+// Miércoles + reparto propio del Miércoles al mediodía, misma fecha
+// calendario, planillas separadas). Misma lógica de pertenencia que usa
+// PlanillaDelDia (clientesDia = clientes cuyo día fijo es este "dia"), pero
+// simplificada: sólo plata/cantidad, sin desglose de "otro día" ni envases
+// -- eso se sigue viendo en el detalle de cada planilla por separado.
+function calcResumenDiaPlanilla(dia, fecha, ventas, clientes) {
+  const clientesDia = new Set((clientes || []).filter(c => c.dia === dia).map(c => c.id));
+  const ventasPropias = (ventas || []).filter(v => clientesDia.has(v.clienteId) && v.fechaKey === fecha && !v._esMixtoTrans);
+  const cobEfectivo = ventasPropias.filter(v => v.pago === "contado").reduce((a, v) => {
+    const esMixto = (Number(v.montoTrans) || 0) > 0;
+    return a + (esMixto ? Number(v.montoEfec) || 0 : (v.pagadoNum != null ? v.pagadoNum : v.neto) || 0);
+  }, 0);
+  const cobTransBruto = ventasPropias.reduce((a, v) => {
+    if (v.pago === "transferencia") return a + ((v.pagadoNum != null ? v.pagadoNum : v.neto) || 0);
+    if (v.pago === "contado" && (Number(v.montoTrans) || 0) > 0) return a + (Number(v.montoTrans) || 0);
+    return a;
+  }, 0);
+  const cobTransNeto = cobTransBruto - Math.round(cobTransBruto * 0.025);
+  const cobFiado = ventasPropias.filter(v => v.pago === "fiado").reduce((a, v) => a + (v.neto || 0), 0);
+  return {
+    dia,
+    fecha,
+    cantEntregas: ventasPropias.length,
+    cobEfectivo,
+    cobTransNeto,
+    cobFiado,
+    totalCobrado: cobEfectivo + cobTransNeto
+  };
+}
 function debounceSave(fn) {
   _saveQueue = fn;
   if (_saveTimer) clearTimeout(_saveTimer);
