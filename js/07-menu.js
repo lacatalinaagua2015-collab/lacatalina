@@ -2124,6 +2124,68 @@ function DetalleVentasDia({
     }));
   })()));
 }
+// "Planilla general" — resumen combinado de 2 (o más) planillas de días
+// distintos que caen en la MISMA fecha real (ej. reparto de Martes hecho a
+// la mañana del Miércoles + reparto propio del Miércoles, pedido de
+// Guillermo 2026-12-07). Cada planilla sigue siendo independiente (se
+// arman y se cierran por separado, como siempre); esto es sólo una vista
+// de lectura que las junta.
+function PlanillaGeneral({
+  fecha,
+  dias,
+  ventas,
+  clientes,
+  onVerPlanilla,
+  onVolver
+}) {
+  const resumenes = (dias || []).map(d => calcResumenDiaPlanilla(d, fecha, ventas, clientes));
+  const total = resumenes.reduce((a, r) => ({
+    cantEntregas: a.cantEntregas + r.cantEntregas,
+    cobEfectivo: a.cobEfectivo + r.cobEfectivo,
+    cobTransNeto: a.cobTransNeto + r.cobTransNeto,
+    cobFiado: a.cobFiado + r.cobFiado,
+    totalCobrado: a.totalCobrado + r.totalCobrado
+  }), { cantEntregas: 0, cobEfectivo: 0, cobTransNeto: 0, cobFiado: 0, totalCobrado: 0 });
+  const fechaFmt = (() => {
+    try {
+      return new Date(fecha + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+    } catch {
+      return fecha;
+    }
+  })();
+  return /*#__PURE__*/React.createElement("div", { style: s.screen },
+    /*#__PURE__*/React.createElement(HeaderApp, { titulo: "📊 Planilla general", onVolver }),
+    /*#__PURE__*/React.createElement("div", {
+      style: { padding: "12px 14px 0", fontSize: 13, color: "var(--color-text-secondary)", textTransform: "capitalize" }
+    }, fechaFmt, " · ", dias.join(" + ")),
+    /*#__PURE__*/React.createElement("div", {
+      style: { ...s.card, background: "var(--color-background-tertiary)" }
+    },
+      /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: "var(--color-text-secondary)", marginBottom: 6 } }, "Total combinado"),
+      /*#__PURE__*/React.createElement("div", { style: { fontSize: 26, fontWeight: 600, color: "var(--color-text-primary)" } }, fmt(total.totalCobrado)),
+      /*#__PURE__*/React.createElement("div", { style: { fontSize: 13, color: "var(--color-text-secondary)", marginTop: 4 } },
+        total.cantEntregas, " entregas · Efectivo ", fmt(total.cobEfectivo), " · Transferencia ", fmt(total.cobTransNeto),
+        total.cobFiado > 0 && ` · Fiado ${fmt(total.cobFiado)}`
+      )
+    ),
+    resumenes.map(r => /*#__PURE__*/React.createElement("div", {
+      key: r.dia,
+      style: { ...s.card, display: "flex", justifyContent: "space-between", alignItems: "center" }
+    },
+      /*#__PURE__*/React.createElement("div", null,
+        /*#__PURE__*/React.createElement("div", { style: { fontSize: 14, fontWeight: 500, color: "var(--color-text-primary)" } }, r.dia),
+        /*#__PURE__*/React.createElement("div", { style: { fontSize: 12.5, color: "var(--color-text-secondary)", marginTop: 2 } },
+          r.cantEntregas, " entregas · ", fmt(r.totalCobrado)
+        )
+      ),
+      /*#__PURE__*/React.createElement("button", {
+        style: { ...s.btn, cursor: "pointer" },
+        onClick: () => onVerPlanilla(r.dia)
+      }, "Ver →")
+    ))
+  );
+}
+
 function PlanillaDelDia({
   dia,
   fecha,
