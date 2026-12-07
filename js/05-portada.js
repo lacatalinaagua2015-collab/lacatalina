@@ -106,6 +106,7 @@ function SelectorFecha({
   noVisitas,
   onIrPlanilla,
   onIrClientes,
+  onIrGeneral,
   onVolver
 }) {
   // getFechasDelAnio solo da las fechas reales que coinciden con el día de
@@ -172,6 +173,11 @@ function SelectorFecha({
   (noVisitas || []).filter(v => v.dia === dia).forEach(v => {
     visitasPorFecha[v.fecha] = (visitasPorFecha[v.fecha] || 0) + 1;
   });
+  // Pedido de Guillermo (2026-12-07): cuando dos días distintos tienen cada
+  // uno su propia planilla para la MISMA fecha real (ej. Martes hecho a la
+  // mañana del Miércoles + el propio Miércoles al mediodía), mostrar acá un
+  // tercer botón para ver el resumen combinado de los dos.
+  const esMultiDia = fk => Object.keys(planillas || {}).filter(k => k.endsWith(`_${fk}`)).length > 1;
   return /*#__PURE__*/React.createElement("div", {
     style: s.screen
   }, /*#__PURE__*/React.createElement(HeaderApp, {
@@ -314,7 +320,24 @@ function SelectorFecha({
           fontWeight: 500,
           color: "var(--color-text-primary)"
         }
-      }, "👥 Clientes"))));
+      }, "👥 Clientes")), esMultiDia(fk) && /*#__PURE__*/React.createElement("button", {
+        style: {
+          ...s.card,
+          margin: 0,
+          flex: 1,
+          cursor: "pointer",
+          textAlign: "center",
+          padding: "10px 8px",
+          background: "var(--color-background-tertiary)"
+        },
+        onClick: () => onIrGeneral(fk)
+      }, /*#__PURE__*/React.createElement("div", {
+        style: {
+          fontSize: 13,
+          fontWeight: 500,
+          color: "var(--color-text-primary)"
+        }
+      }, "📊 General"))));
     })));
   }), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -374,7 +397,24 @@ function SelectorFecha({
       fontWeight: 500,
       color: "var(--color-text-primary)"
     }
-  }, "👥 Clientes"))))));
+  }, "👥 Clientes")), esMultiDia(fechaExpandida) && /*#__PURE__*/React.createElement("button", {
+    style: {
+      ...s.card,
+      margin: 0,
+      flex: 1,
+      cursor: "pointer",
+      textAlign: "center",
+      padding: "10px 8px",
+      background: "var(--color-background-tertiary)"
+    },
+    onClick: () => onIrGeneral(fechaExpandida)
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      fontWeight: 500,
+      color: "var(--color-text-primary)"
+    }
+  }, "📊 General"))))));
 }
 function SyncBar({
   status,
