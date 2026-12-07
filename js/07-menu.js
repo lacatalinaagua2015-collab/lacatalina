@@ -37,14 +37,19 @@ function MenuDias({
   onIrPlanillaDia,
   onVerDeudor,
   mostrarTransferencias,
-  setMostrarTransferencias
+  setMostrarTransferencias,
+  reprogramaciones,
+  onReprogramarDia,
+  onCancelarReprogramacion
 }) {
   const [editandoZona, setEditandoZona] = React.useState(null);
   // Qué día tiene desplegada la lista de clientes en deuda (uno solo a la
   // vez, igual que editandoZona).
   const [deudaExpandida, setDeudaExpandida] = React.useState(null);
   const [mostrarRecordatorios, setMostrarRecordatorios] = React.useState(false);
-  const hoyDiaNombre = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"][new Date().getDay()];
+  const [reprogramando, setReprogramando] = React.useState(null);
+  const NOMBRES_DIA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+  const hoyDiaNombre = NOMBRES_DIA[new Date().getDay()];
   // Usar hora LOCAL para evitar bug de zona horaria (Argentina UTC-3)
   const hoyFechaKey = (() => {
     const d = new Date();
@@ -79,12 +84,23 @@ function MenuDias({
     d.setDate(d.getDate() - delta);
     return d;
   })();
+  // Fecha real (ISO) de la última/próxima ocurrencia de cada día de semana,
+  // calculada aparte de estadoPorDia porque hace falta para el panel de
+  // "Reprogramar" aunque ese día no llegue a tener recuadro (0 clientes,
+  // ya completo, etc. cortan estadoPorDia[d] antes con un return).
+  const fechaRealPorDia = {};
+  (dias || []).forEach(d => {
+    const dowTarget = NOMBRES_DIA.indexOf(d);
+    const cur = new Date(hoy0);
+    while (cur.getDay() !== dowTarget) cur.setDate(cur.getDate() - 1);
+    fechaRealPorDia[d] = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+  });
   const estadoPorDia = {};
   (dias || []).forEach(d => {
     const dowTarget = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"].indexOf(d);
     const cur = new Date(hoy0);
     while (cur.getDay() !== dowTarget) cur.setDate(cur.getDate() - 1);
-    const ultimaFechaKey = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+    const ultimaFechaKey = fechaRealPorDia[d];
     const esHoyDia = d === hoyDiaNombre;
     const esPasado = cur.getTime() < hoy0.getTime();
     // Se muestra ícono si es el día de hoy, o si quedó pendiente de un día
@@ -161,13 +177,21 @@ function MenuDias({
     //   antes de las 12 → normal (azul) · 12 a 17 hs → naranja · 17 hs en
     //   adelante → rojo/pendiente. Si no es el día de hoy (quedó de un día
     //   anterior sin cerrar), directamente rojo: ya está vencido.
-    const estado = completoD ? "listo" : !esHoyDia ? "rojo" : horaActual >= 17 ? "rojo" : horaActual >= 12 ? "naranja" : "normal";
+    // Pedido de Guillermo (2026-12-07): si este día está reprogramado para
+    // esta fecha puntual (feriado, urgencia, lo que sea), no escalar a
+    // naranja/rojo como si estuviera atrasado -- ya se sabe que se va a
+    // hacer, solo que en otra fecha/otro día (completoD sigue ganando: si
+    // ya se atendió todo, se ve "Listo" igual, reprogramación o no).
+    const reprogAct = (reprogramaciones || []).find(r => r.dia === d && r.fechaOriginal === ultimaFechaKey);
+    const estado = completoD ? "listo" : reprogAct ? "reprogramado" : !esHoyDia ? "rojo" : horaActual >= 17 ? "rojo" : horaActual >= 12 ? "naranja" : "normal";
     estadoPorDia[d] = {
       clientesD,
       visitadosD,
       completoD,
       fechaSesion,
-      estado
+      estado,
+      ultimaFechaKey,
+      reprogramacion: reprogAct || null
     };
   });
   // Notificaciones (Recordatorios pendientes / Transferencias sin confirmar):
@@ -515,9 +539,17 @@ function MenuDias({
           txt: "Hoy",
           txtCol: "#e2eaf4",
           subCol: "#b5d4f4"
+        },
+        reprogramado: {
+          bg: "#1e3a5f",
+          border: "1.5px solid #5daaff",
+          icon: "↪️",
+          txt: "Reprog.",
+          txtCol: "#cfe6ff",
+          subCol: "#8fc4ff"
         }
       }[info.estado];
-      const sub = info.completoD ? "Listo" : `${info.visitadosD.length}/${info.clientesD.length}`;
+      const sub = info.estado === "reprogramado" ? `→ ${info.reprogramacion.destinoFecha.slice(8, 10)}/${info.reprogramacion.destinoFecha.slice(5, 7)}` : info.completoD ? "Listo" : `${info.visitadosD.length}/${info.clientesD.length}`;
       return /*#__PURE__*/React.createElement("button", {
         style: {
           background: cfg.bg,
@@ -533,7 +565,7 @@ function MenuDias({
           cursor: "pointer",
           flexShrink: 0
         },
-        onClick: () => info.completoD ? onDiaResumen && onDiaResumen(d, info.fechaSesion) : onDiaHoy(d, info.fechaSesion)
+        onClick: () => info.estado === "reprogramado" ? onDiaHoy(info.reprogramacion.destinoDia, info.reprogramacion.destinoFecha) : info.completoD ? onDiaResumen && onDiaResumen(d, info.fechaSesion) : onDiaHoy(d, info.fechaSesion)
       }, /*#__PURE__*/React.createElement("span", {
         style: {
           fontSize: 16

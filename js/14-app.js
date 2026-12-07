@@ -576,6 +576,39 @@ function App() {
       dia: diaActual || null
     }]);
   };
+  // Reprogramaciones de día — pedido de Guillermo (2026-12-07): poder pasar
+  // el reparto de un día a otra fecha (feriado, urgencia, lo que sea) sin
+  // que el recuadro de ese día en el Menú (MenuDias/estadoPorDia) siga
+  // escalando a naranja/rojo como si estuviera atrasado -- ya se sabe que
+  // se va a hacer, solo que en otra fecha/otro día. "destinoDia" se calcula
+  // siempre a partir de "destinoFecha" (no se elige aparte), así no puede
+  // quedar un día de semana que no coincide con la fecha real elegida.
+  const [reprogramaciones, setReprogramaciones] = useLS("cat_reprogramaciones_v1", []);
+  const saveReprogramaciones = r => {
+    setReprogramaciones(prev => {
+      const base = typeof r === "function" ? r(prev) : r;
+      const _t = Date.now();
+      const next = _soloUpdCambiados(prev, base, _t);
+      syncData({
+        reprogramaciones: next
+      });
+      return next;
+    });
+  };
+  const reprogramarDia = (dia, fechaOriginal, destinoDia, destinoFecha, motivo) => {
+    saveReprogramaciones(prev => [...(prev || []).filter(r => !(r.dia === dia && r.fechaOriginal === fechaOriginal)), {
+      id: nuevoIdCat(),
+      dia,
+      fechaOriginal,
+      destinoDia,
+      destinoFecha,
+      motivo: motivo || "",
+      creado: new Date().toISOString()
+    }]);
+  };
+  const cancelarReprogramacion = (dia, fechaOriginal) => {
+    saveReprogramaciones(prev => (prev || []).filter(r => !(r.dia === dia && r.fechaOriginal === fechaOriginal)));
+  };
   // Migración única de la lista vieja de Prospectos (separada) al modelo
   // nuevo: prospectos pendientes (no convertidos todavía) pasan a ser
   // clientes normales con esProspecto:true, para que aparezcan integrados
@@ -1447,6 +1480,7 @@ function App() {
       _mergeSimple(data.auditoria, "cat_auditoria_v1", setAuditoria, "auditoria", "auditoría de cambios");
       _mergeSimple(data.prospectos, "cat_prospectos_v1", setProspectos, "prospectos", "prospectos");
       _mergeSimple(data.promociones, "cat_promociones_v1", setPromociones, "promociones", "promociones");
+      _mergeSimple(data.reprogramaciones, "cat_reprogramaciones_v1", setReprogramaciones, "reprogramaciones", "reprogramaciones de día");
       // ── noVisitas: MERGEAR en vez de sobreescribir (mismo problema que clientes/planillas) ──
       // Acá vive "No está" / "No quiere" / "Saltar". Sin esto, una marca recién
       // hecha podía desaparecer si llegaba un refetch antes de terminar de sincronizar
@@ -1689,7 +1723,8 @@ function App() {
     cargasDia,
     dispMovs,
     prospectos,
-    promociones
+    promociones,
+    reprogramaciones
   });
   React.useEffect(() => {
     estadoRef.current = {
@@ -1708,6 +1743,7 @@ function App() {
       dispMovs,
       prospectos,
       promociones,
+      reprogramaciones,
       creditosSoderia
     };
   });
@@ -2310,6 +2346,7 @@ function App() {
         if (data.auditoria !== undefined) setAuditoria(data.auditoria || []);
         if (data.prospectos !== undefined) setProspectos(data.prospectos || []);
         if (data.promociones !== undefined) setPromociones(data.promociones || []);
+        if (data.reprogramaciones !== undefined) setReprogramaciones(data.reprogramaciones || []);
         // Subir lo restaurado a la nube, SIN BORRAR.
         //
         // Antes esto era un cloudSave común, y el guardado es diferencial:
@@ -3934,6 +3971,9 @@ function App() {
       irA("planilla");
     },
     noVisitas: noVisitas || [],
+    reprogramaciones: reprogramaciones || [],
+    onReprogramarDia: reprogramarDia,
+    onCancelarReprogramacion: cancelarReprogramacion,
     onFiados: () => irA("fiadosPendientes"),
     onMapaClientes: () => irA("mapaClientes"),
     onDormidos: () => irA("clientesDormidos"),
