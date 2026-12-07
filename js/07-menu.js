@@ -653,7 +653,75 @@ function MenuDias({
         fontSize: 13
       },
       onClick: () => setEditandoZona(null)
-    }, "✕"))), deudaExpandida === d && /*#__PURE__*/React.createElement("div", {
+    }, "✕"))), reprogramando === d && /*#__PURE__*/React.createElement("div", {
+      style: {
+        background: "var(--color-background-secondary)",
+        border: "0.5px solid var(--color-border-secondary)",
+        borderRadius: 10,
+        padding: "10px 14px",
+        marginTop: 2
+      },
+      onClick: e => e.stopPropagation()
+    }, (() => {
+      const reprogAct = (reprogramaciones || []).find(r => r.dia === d && r.fechaOriginal === fechaRealPorDia[d]);
+      const fmtLarga = fk => {
+        try {
+          return new Date(fk + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+        } catch {
+          return fk;
+        }
+      };
+      if (reprogAct) {
+        return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+          style: { fontSize: 13, color: "var(--color-text-primary)", marginBottom: 4 }
+        }, "Reprogramado: ", d, " ", fmtLarga(fechaRealPorDia[d]), " → ", fmtLarga(reprogAct.destinoFecha), " (", reprogAct.destinoDia, ")"), reprogAct.motivo && /*#__PURE__*/React.createElement("div", {
+          style: { fontSize: 12, color: "var(--color-text-secondary)", marginBottom: 8 }
+        }, "Motivo: ", reprogAct.motivo), /*#__PURE__*/React.createElement("div", {
+          style: { display: "flex", gap: 8, marginTop: 6 }
+        }, /*#__PURE__*/React.createElement("button", {
+          style: { ...s.btn, padding: "6px 14px", fontSize: 13 },
+          onClick: () => {
+            onCancelarReprogramacion(d, fechaRealPorDia[d]);
+            setReprogramando(null);
+          }
+        }, "Cancelar reprogramación"), /*#__PURE__*/React.createElement("button", {
+          style: { ...s.btn, padding: "6px 10px", fontSize: 13 },
+          onClick: () => setReprogramando(null)
+        }, "✕")));
+      }
+      const manana = (() => {
+        const dd = new Date(fechaRealPorDia[d] + "T12:00:00");
+        dd.setDate(dd.getDate() + 1);
+        return `${dd.getFullYear()}-${String(dd.getMonth() + 1).padStart(2, '0')}-${String(dd.getDate()).padStart(2, '0')}`;
+      })();
+      return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+        style: { fontSize: 12, color: "var(--color-text-secondary)", marginBottom: 6 }
+      }, "Pasar el reparto de ", d, " (", fmtLarga(fechaRealPorDia[d]), ") a otra fecha:"), /*#__PURE__*/React.createElement("input", {
+        id: `reprog-fecha-${d}`,
+        type: "date",
+        style: { ...s.input, marginBottom: 8 },
+        defaultValue: manana
+      }), /*#__PURE__*/React.createElement("input", {
+        id: `reprog-motivo-${d}`,
+        style: { ...s.input, marginBottom: 8 },
+        placeholder: "Motivo (opcional, ej: Feriado)"
+      }), /*#__PURE__*/React.createElement("div", {
+        style: { display: "flex", gap: 8 }
+      }, /*#__PURE__*/React.createElement("button", {
+        style: { ...s.btnPrimary, padding: "6px 14px", fontSize: 13, whiteSpace: "nowrap" },
+        onClick: () => {
+          const destinoFecha = document.getElementById(`reprog-fecha-${d}`).value;
+          if (!destinoFecha) return;
+          const motivo = document.getElementById(`reprog-motivo-${d}`).value.trim();
+          const destinoDia = NOMBRES_DIA[new Date(destinoFecha + "T12:00:00").getDay()];
+          onReprogramarDia(d, fechaRealPorDia[d], destinoDia, destinoFecha, motivo);
+          setReprogramando(null);
+        }
+      }, "Guardar"), /*#__PURE__*/React.createElement("button", {
+        style: { ...s.btn, padding: "6px 10px", fontSize: 13 },
+        onClick: () => setReprogramando(null)
+      }, "✕")));
+    })()), deudaExpandida === d && /*#__PURE__*/React.createElement("div", {
       style: {
         background: "var(--color-background-secondary)",
         border: "0.5px solid var(--color-border-secondary)",
