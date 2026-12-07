@@ -470,7 +470,30 @@ function MenuDias({
         e.stopPropagation();
         setEditandoZona(d);
       }
-    }, "+ zona")), /*#__PURE__*/React.createElement("div", {
+    }, "+ zona"), (reprogramaciones || []).find(r => r.dia === d && r.fechaOriginal === fechaRealPorDia[d]) ? /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 12,
+        color: "#5daaff",
+        cursor: "pointer",
+        textDecoration: "underline",
+        textDecorationStyle: "dotted"
+      },
+      onClick: e => {
+        e.stopPropagation();
+        setReprogramando(reprogramando === d ? null : d);
+      }
+    }, "↪️ reprogramado") : /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 12,
+        color: "var(--color-text-tertiary)",
+        fontStyle: "italic",
+        cursor: "pointer"
+      },
+      onClick: e => {
+        e.stopPropagation();
+        setReprogramando(reprogramando === d ? null : d);
+      }
+    }, "↪️ reprogramar")), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         justifyContent: "space-between",
