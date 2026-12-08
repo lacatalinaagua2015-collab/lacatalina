@@ -1041,7 +1041,7 @@ function MenuDias({
       className: "lc-dia-badge",
       onClick: e => {
         e.stopPropagation();
-        info.completoD ? (onDiaResumen && onDiaResumen(d, info.fechaSesion)) : onDiaHoy(d, info.fechaSesion);
+        info.estado === "reprogramado" ? onDiaHoy(info.reprogramacion.destinoDia, info.reprogramacion.destinoFecha) : info.completoD ? (onDiaResumen && onDiaResumen(d, info.fechaSesion)) : onDiaHoy(d, info.fechaSesion);
       },
       style: {
         marginTop: 8,
@@ -1134,7 +1134,7 @@ function MenuDias({
     }, "⚠ ", fmt(totalDeuda)) : React.createElement("div", {
       style: { fontSize: 10.5, fontWeight: 700, color: "var(--color-text-success)", marginTop: 1 }
     }, "✓ Sin deudas"), cfg && React.createElement("div", {
-      onClick: () => { info.completoD ? (onDiaResumen && onDiaResumen(d, info.fechaSesion)) : onDiaHoy(d, info.fechaSesion); },
+      onClick: () => { info.estado === "reprogramado" ? onDiaHoy(info.reprogramacion.destinoDia, info.reprogramacion.destinoFecha) : info.completoD ? (onDiaResumen && onDiaResumen(d, info.fechaSesion)) : onDiaHoy(d, info.fechaSesion); },
       style: {
         marginTop: 4,
         display: "inline-flex",
@@ -1294,6 +1294,8 @@ function MenuDias({
     style: { ...s.btn, padding: "6px 10px", fontSize: 13 },
     onClick: () => setEditandoZona(null)
   }, "✕"))),
+
+  reprogramando && renderPanelReprogramar(reprogramando),
 
   deudaExpandida && React.createElement("div", {
     style: {
