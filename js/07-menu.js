@@ -881,7 +881,78 @@ function MenuDias({
     listo: { bg: "#0a5c3a", border: "1.5px solid #4dd9a0", icon: "✅", txt: "Listo", subCol: "#9FE1CB" },
     rojo: { bg: "#b91c1c", border: "1.5px solid #fca5a5", icon: "🔴", txt: "Pendiente", subCol: "#ffc9c9" },
     naranja: { bg: "#b45309", border: "1.5px solid #fcd34d", icon: "⏰", txt: "Hoy", subCol: "#ffe0b5" },
-    normal: { bg: "#185FA5", border: "none", icon: "📅", txt: "Hoy", subCol: "#b5d4f4" }
+    normal: { bg: "#185FA5", border: "none", icon: "📅", txt: "Hoy", subCol: "#b5d4f4" },
+    reprogramado: { bg: "#1e3a5f", border: "1.5px solid #5daaff", icon: "↪️", txt: "Reprog.", subCol: "#8fc4ff" }
+  };
+  // BUG REPORTADO 2026-12-08 (Guillermo, estilo Cubo): "reprogramar" solo
+  // se había agregado al renderer de Clásico (el dias.map de más arriba) --
+  // Cubo (renderDia) y Metálico (renderDiaRedondo) usan sus propios
+  // renderers, no pasan por ese loop. Panel compartido por los dos, el
+  // trigger "↪️ reprogramar/reprogramado" se agrega adentro de cada uno.
+  const sub_reprogramado = info => info && info.estado === "reprogramado" ? `→ ${info.reprogramacion.destinoFecha.slice(8, 10)}/${info.reprogramacion.destinoFecha.slice(5, 7)}` : null;
+  const renderPanelReprogramar = d => {
+    const fmtLarga = fk => {
+      try {
+        return new Date(fk + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+      } catch {
+        return fk;
+      }
+    };
+    const reprogAct = (reprogramaciones || []).find(r => r.dia === d && r.fechaOriginal === fechaRealPorDia[d]);
+    return React.createElement("div", {
+      style: {
+        background: "var(--color-background-secondary)",
+        border: "0.5px solid var(--color-border-secondary)",
+        borderRadius: 10,
+        padding: "10px 14px",
+        margin: "8px 16px 0"
+      }
+    }, reprogAct ? React.createElement(React.Fragment, null, React.createElement("div", {
+      style: { fontSize: 13, color: "var(--color-text-primary)", marginBottom: 4 }
+    }, "Reprogramado: ", d, " ", fmtLarga(fechaRealPorDia[d]), " → ", fmtLarga(reprogAct.destinoFecha), " (", reprogAct.destinoDia, ")"), reprogAct.motivo && React.createElement("div", {
+      style: { fontSize: 12, color: "var(--color-text-secondary)", marginBottom: 8 }
+    }, "Motivo: ", reprogAct.motivo), React.createElement("div", {
+      style: { display: "flex", gap: 8, marginTop: 6 }
+    }, React.createElement("button", {
+      style: { ...s.btn, padding: "6px 14px", fontSize: 13 },
+      onClick: () => {
+        onCancelarReprogramacion(d, fechaRealPorDia[d]);
+        setReprogramando(null);
+      }
+    }, "Cancelar reprogramación"), React.createElement("button", {
+      style: { ...s.btn, padding: "6px 10px", fontSize: 13 },
+      onClick: () => setReprogramando(null)
+    }, "✕"))) : React.createElement(React.Fragment, null, React.createElement("div", {
+      style: { fontSize: 12, color: "var(--color-text-secondary)", marginBottom: 6 }
+    }, "Pasar el reparto de ", d, " (", fmtLarga(fechaRealPorDia[d]), ") a otra fecha:"), React.createElement("input", {
+      id: `reprog-fecha-${d}`,
+      type: "date",
+      style: { ...s.input, marginBottom: 8 },
+      defaultValue: (() => {
+        const dd = new Date(fechaRealPorDia[d] + "T12:00:00");
+        dd.setDate(dd.getDate() + 1);
+        return `${dd.getFullYear()}-${String(dd.getMonth() + 1).padStart(2, '0')}-${String(dd.getDate()).padStart(2, '0')}`;
+      })()
+    }), React.createElement("input", {
+      id: `reprog-motivo-${d}`,
+      style: { ...s.input, marginBottom: 8 },
+      placeholder: "Motivo (opcional, ej: Feriado)"
+    }), React.createElement("div", {
+      style: { display: "flex", gap: 8 }
+    }, React.createElement("button", {
+      style: { ...s.btnPrimary, padding: "6px 14px", fontSize: 13, whiteSpace: "nowrap" },
+      onClick: () => {
+        const destinoFecha = document.getElementById(`reprog-fecha-${d}`).value;
+        if (!destinoFecha) return;
+        const motivo = document.getElementById(`reprog-motivo-${d}`).value.trim();
+        const destinoDia = NOMBRES_DIA[new Date(destinoFecha + "T12:00:00").getDay()];
+        onReprogramarDia(d, fechaRealPorDia[d], destinoDia, destinoFecha, motivo);
+        setReprogramando(null);
+      }
+    }, "Guardar"), React.createElement("button", {
+      style: { ...s.btn, padding: "6px 10px", fontSize: 13 },
+      onClick: () => setReprogramando(null)
+    }, "✕"))));
   };
   const renderDia = (d, globalIdx, centered) => {
     const deudas = (clientes || []).filter(c => c.dia === d && c.saldo < 0);
@@ -890,7 +961,7 @@ function MenuDias({
     const zona = (zonasReparto || {})[d] || "";
     const info = estadoPorDia[d];
     const cfg = info ? cfgEstado[info.estado] : null;
-    const sub = info ? (info.completoD ? cfg.txt : `${cfg.txt} ${info.visitadosD.length}/${info.clientesD.length}`) : null;
+    const sub = info ? (sub_reprogramado(info) || (info.completoD ? cfg.txt : `${cfg.txt} ${info.visitadosD.length}/${info.clientesD.length}`)) : null;
     return React.createElement("button", {
       key: d,
       className: "lc-dia-box",
@@ -950,7 +1021,13 @@ function MenuDias({
         e.stopPropagation();
         setEditandoZona(d);
       }
-    }, "+ zona"), totalDeuda > 0 ? React.createElement("div", {
+    }, "+ zona"), React.createElement("div", {
+      style: { fontSize: 9.5, color: (reprogramaciones || []).some(r => r.dia === d && r.fechaOriginal === fechaRealPorDia[d]) ? "#5daaff" : "var(--color-text-tertiary)", fontStyle: (reprogramaciones || []).some(r => r.dia === d && r.fechaOriginal === fechaRealPorDia[d]) ? "normal" : "italic", marginTop: 3 },
+      onClick: e => {
+        e.stopPropagation();
+        setReprogramando(reprogramando === d ? null : d);
+      }
+    }, (reprogramaciones || []).some(r => r.dia === d && r.fechaOriginal === fechaRealPorDia[d]) ? "↪️ reprogramado" : "↪️ reprogramar"), totalDeuda > 0 ? React.createElement("div", {
       style: { fontSize: 10.5, fontWeight: 700, color: "var(--color-text-danger)", marginTop: 6 },
       onClick: e => {
         e.stopPropagation();
@@ -992,7 +1069,7 @@ function MenuDias({
     const zona = (zonasReparto || {})[d] || "";
     const info = estadoPorDia[d];
     const cfg = info ? cfgEstado[info.estado] : null;
-    const sub = info ? (info.completoD ? cfg.txt : `${cfg.txt} ${info.visitadosD.length}/${info.clientesD.length}`) : null;
+    const sub = info ? (sub_reprogramado(info) || (info.completoD ? cfg.txt : `${cfg.txt} ${info.visitadosD.length}/${info.clientesD.length}`)) : null;
     const aroColor = totalDeuda > 0 ? "var(--color-text-danger)" : "var(--color-text-success)";
     // Pedido del usuario (2026-10-25): en vez del aro completo, un arco de
     // un tercio del circulo, abajo a la izquierda -- box-shadow no puede
