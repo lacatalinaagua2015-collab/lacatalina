@@ -3005,6 +3005,22 @@ function App() {
           registrarPerdida(env, "Cliente eliminado sin recuperar envases", eliminado.nombre);
         }
       }
+      // Pedido del usuario (2026-12-09): al eliminar un cliente se borra
+      // TODO su historial a propósito (eso no se audita, es la regla) —
+      // pero si quedó debiendo plata, esa deuda no puede desaparecer sin
+      // dejar nada. Queda una sola línea en Auditoría con cuánto debía,
+      // igual que ya pasa con los envases sin devolver.
+      const saldoPendiente = Number(eliminado.saldo) || 0;
+      if (saldoPendiente < 0) {
+        registrarAuditoria("eliminada", {
+          clienteId,
+          cliente: eliminado.nombre || "",
+          fechaVenta: new Date().toLocaleDateString("en-CA"),
+          detalleTxt: `Cliente eliminado — quedó debiendo ${fmt(Math.abs(saldoPendiente))}`,
+          pago: "",
+          monto: saldoPendiente
+        });
+      }
     }
     registrarTombstoneId("clientes", clienteId);
     saveClientes(prev => {
