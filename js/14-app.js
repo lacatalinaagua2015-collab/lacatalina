@@ -3745,6 +3745,12 @@ function App() {
         pago: x.pago || "",
         monto: x.neto || 0
       });
+      // Si esta venta era de un día YA CERRADO, el total de esa planilla no
+      // se toca (pedido del usuario 2026-12-09) — solo queda la aclaración
+      // acá abajo, con el efecto en plata, igual que ya queda en Auditoría.
+      if (x.dia && x.fechaKey) {
+        anotarPosteriorAlCierre(x.dia, x.fechaKey, `Se eliminó una venta de ${x.cliente || "cliente"} (${det || "sin productos"}, ${x.pago || "-"}, ${fmt(x.neto || 0)}) — el total de esta planilla no cambia.`);
+      }
     });
     const ajusteTotal = v.saldoDelta + ajusteSaldoExtra;
     if (deshacerTimerRef.current) clearTimeout(deshacerTimerRef.current);
@@ -4412,6 +4418,7 @@ function App() {
           pago: "",
           monto: 0
         });
+        anotarPosteriorAlCierre(diaActual, fechaActual, `Se quitó la marca de "${nvQuitada.motivo === "noesta" ? "no estaba" : "no quiso"}" de ${cNombre || "un cliente"} — el total de esta planilla no cambia.`);
       }
       registrarTombstoneNoVisita(clienteId, diaActual, fechaActual);
       saveNoVisitas(prev => (prev || []).filter(v => !(v.clienteId === clienteId && v.dia === diaActual && v.fecha === fechaActual)));
@@ -4629,6 +4636,7 @@ function App() {
           pago: "",
           monto: 0
         });
+        anotarPosteriorAlCierre(diaActual, fechaActual, `Se quitó la marca de "${nvQuitada.motivo === "noesta" ? "no estaba" : "no quiso"}" de ${cNombre || "un cliente"} — el total de esta planilla no cambia.`);
       }
       registrarTombstoneNoVisita(clienteId, diaActual, fechaActual);
       saveNoVisitas(prev => (prev || []).filter(v => !(v.clienteId === clienteId && v.dia === diaActual && v.fecha === fechaActual)));
@@ -4715,6 +4723,7 @@ function App() {
           pago: "",
           monto: 0
         });
+        anotarPosteriorAlCierre(nvDia, nvFecha, `Se quitó la marca de "${nvAEliminar.motivo === "noesta" ? "no estaba" : "no quiso"}" de ${cliente.nombre || "un cliente"} — el total de esta planilla no cambia.`);
       }
       registrarTombstoneNoVisita(cliente.id, nvDia, nvFecha);
       saveNoVisitas(prev => (prev || []).filter(v => !(v.clienteId === cliente.id && v.dia === nvDia && v.fecha === nvFecha)));
