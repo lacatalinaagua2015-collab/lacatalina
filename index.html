@@ -10,8 +10,27 @@
   <meta name="apple-mobile-web-app-title" content="Reparto App" />
   <title>Reparto App · Reparto</title>
   <script>
+    // Pedido de Guillermo (2026-12-09): hasta ahora, una vez que se subía
+    // una versión nueva, el teléfono se quedaba con la vieja hasta que él
+    // mismo entrara a Configuración del celular a borrar el caché a mano --
+    // eso no tiene que depender de él. Acá se chequea sola si hay una
+    // versión nueva (al abrir la app y cada vez que se vuelve a primer
+    // plano, ej. al volver de otra app) y, si la hay, se recarga sola en
+    // cuanto el Service Worker nuevo toma control -- sin pasos manuales.
     if('serviceWorker' in navigator){
-      navigator.serviceWorker.register('./sw.js').catch(()=>{});
+      navigator.serviceWorker.register('./sw.js').then(reg => {
+        const chequearNueva = () => reg.update().catch(()=>{});
+        chequearNueva();
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') chequearNueva();
+        });
+      }).catch(()=>{});
+      let yaRecargando = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (yaRecargando) return;
+        yaRecargando = true;
+        location.reload();
+      });
     }
   </script>
   <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png" />
