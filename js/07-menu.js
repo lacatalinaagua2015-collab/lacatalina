@@ -2232,7 +2232,31 @@ function PlanillaDelDia({
   // Separar ventas del día propio vs ventas de clientes de otro día
   const clientesDia = new Set((clientes || []).filter(c => c.dia === dia).map(c => c.id));
   const ventasPropias = ventas.filter(v => clientesDia.has(v.clienteId) && v.fechaKey === fecha && !v._esMixtoTrans);
-  const ventasExtraDia = ventas.filter(v => !clientesDia.has(v.clienteId) && v.fechaKey === fecha && !v._esMixtoTrans);
+  // Pedido de Guillermo (2026-12-09): sumar al total de este día lo cobrado
+  // a un cliente de OTRO día (pedido 22/10/2026) tiene sentido para el caso
+  // que lo motivó -- 1 o 2 clientes sueltos que quedaron pendientes y se
+  // atienden de paso -- pero NO para un reparto combinado donde se hizo la
+  // ruta ENTERA de otro día el mismo día (como hoy, Martes+Miércoles
+  // juntos): eso tiene que verse en SU PROPIA planilla, separado, nunca
+  // mezclado acá. Se agrupan las ventas de "otro día" por el día real del
+  // cliente; si de un mismo día aparecen más de 3 clientes distintos
+  // atendidos hoy, se trata como ruta completa de otro día y se deja
+  // afuera de esta pantalla — si son pocos (1 a 3), siguen contando acá
+  // como antes.
+  const ventasExtraDiaSinFiltrar = ventas.filter(v => !clientesDia.has(v.clienteId) && v.fechaKey === fecha && !v._esMixtoTrans);
+  const clientesPorIdExtra = new Map((clientes || []).map(c => [c.id, c]));
+  const clientesExtraPorDiaCount = {};
+  ventasExtraDiaSinFiltrar.forEach(v => {
+    const cExtra = clientesPorIdExtra.get(v.clienteId);
+    const diaDelCliente = cExtra ? cExtra.dia : "(sin día)";
+    (clientesExtraPorDiaCount[diaDelCliente] = clientesExtraPorDiaCount[diaDelCliente] || new Set()).add(v.clienteId);
+  });
+  const diasRutaCompletaExtra = new Set(Object.keys(clientesExtraPorDiaCount).filter(dOtro => clientesExtraPorDiaCount[dOtro].size > 3));
+  const ventasExtraDia = ventasExtraDiaSinFiltrar.filter(v => {
+    const cExtra = clientesPorIdExtra.get(v.clienteId);
+    const diaDelCliente = cExtra ? cExtra.dia : "(sin día)";
+    return !diasRutaCompletaExtra.has(diaDelCliente);
+  });
 
   // ── Pedido de Guillermo (19/11/2026, "terminalo completo"): el cierre del
   //    día usaba 3 claves cortas fijas (soda/b10/b20) sin relación con las
