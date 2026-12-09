@@ -37,19 +37,14 @@ function MenuDias({
   onIrPlanillaDia,
   onVerDeudor,
   mostrarTransferencias,
-  setMostrarTransferencias,
-  reprogramaciones,
-  onReprogramarDia,
-  onCancelarReprogramacion
+  setMostrarTransferencias
 }) {
   const [editandoZona, setEditandoZona] = React.useState(null);
   // Qué día tiene desplegada la lista de clientes en deuda (uno solo a la
   // vez, igual que editandoZona).
   const [deudaExpandida, setDeudaExpandida] = React.useState(null);
   const [mostrarRecordatorios, setMostrarRecordatorios] = React.useState(false);
-  const [reprogramando, setReprogramando] = React.useState(null);
-  const NOMBRES_DIA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-  const hoyDiaNombre = NOMBRES_DIA[new Date().getDay()];
+  const hoyDiaNombre = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"][new Date().getDay()];
   // Usar hora LOCAL para evitar bug de zona horaria (Argentina UTC-3)
   const hoyFechaKey = (() => {
     const d = new Date();
@@ -84,23 +79,12 @@ function MenuDias({
     d.setDate(d.getDate() - delta);
     return d;
   })();
-  // Fecha real (ISO) de la última/próxima ocurrencia de cada día de semana,
-  // calculada aparte de estadoPorDia porque hace falta para el panel de
-  // "Reprogramar" aunque ese día no llegue a tener recuadro (0 clientes,
-  // ya completo, etc. cortan estadoPorDia[d] antes con un return).
-  const fechaRealPorDia = {};
-  (dias || []).forEach(d => {
-    const dowTarget = NOMBRES_DIA.indexOf(d);
-    const cur = new Date(hoy0);
-    while (cur.getDay() !== dowTarget) cur.setDate(cur.getDate() - 1);
-    fechaRealPorDia[d] = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
-  });
   const estadoPorDia = {};
   (dias || []).forEach(d => {
     const dowTarget = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"].indexOf(d);
     const cur = new Date(hoy0);
     while (cur.getDay() !== dowTarget) cur.setDate(cur.getDate() - 1);
-    const ultimaFechaKey = fechaRealPorDia[d];
+    const ultimaFechaKey = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
     const esHoyDia = d === hoyDiaNombre;
     const esPasado = cur.getTime() < hoy0.getTime();
     // Se muestra ícono si es el día de hoy, o si quedó pendiente de un día
@@ -177,21 +161,13 @@ function MenuDias({
     //   antes de las 12 → normal (azul) · 12 a 17 hs → naranja · 17 hs en
     //   adelante → rojo/pendiente. Si no es el día de hoy (quedó de un día
     //   anterior sin cerrar), directamente rojo: ya está vencido.
-    // Pedido de Guillermo (2026-12-07): si este día está reprogramado para
-    // esta fecha puntual (feriado, urgencia, lo que sea), no escalar a
-    // naranja/rojo como si estuviera atrasado -- ya se sabe que se va a
-    // hacer, solo que en otra fecha/otro día (completoD sigue ganando: si
-    // ya se atendió todo, se ve "Listo" igual, reprogramación o no).
-    const reprogAct = (reprogramaciones || []).find(r => r.dia === d && r.fechaOriginal === ultimaFechaKey);
-    const estado = completoD ? "listo" : reprogAct ? "reprogramado" : !esHoyDia ? "rojo" : horaActual >= 17 ? "rojo" : horaActual >= 12 ? "naranja" : "normal";
+    const estado = completoD ? "listo" : !esHoyDia ? "rojo" : horaActual >= 17 ? "rojo" : horaActual >= 12 ? "naranja" : "normal";
     estadoPorDia[d] = {
       clientesD,
       visitadosD,
       completoD,
       fechaSesion,
-      estado,
-      ultimaFechaKey,
-      reprogramacion: reprogAct || null
+      estado
     };
   });
   // Notificaciones (Recordatorios pendientes / Transferencias sin confirmar):
@@ -470,30 +446,7 @@ function MenuDias({
         e.stopPropagation();
         setEditandoZona(d);
       }
-    }, "+ zona"), (reprogramaciones || []).find(r => r.dia === d && r.fechaOriginal === fechaRealPorDia[d]) ? /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 12,
-        color: "#5daaff",
-        cursor: "pointer",
-        textDecoration: "underline",
-        textDecorationStyle: "dotted"
-      },
-      onClick: e => {
-        e.stopPropagation();
-        setReprogramando(reprogramando === d ? null : d);
-      }
-    }, "↪️ reprogramado") : /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 12,
-        color: "var(--color-text-tertiary)",
-        fontStyle: "italic",
-        cursor: "pointer"
-      },
-      onClick: e => {
-        e.stopPropagation();
-        setReprogramando(reprogramando === d ? null : d);
-      }
-    }, "↪️ reprogramar")), /*#__PURE__*/React.createElement("div", {
+    }, "+ zona")), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         justifyContent: "space-between",
@@ -562,17 +515,9 @@ function MenuDias({
           txt: "Hoy",
           txtCol: "#e2eaf4",
           subCol: "#b5d4f4"
-        },
-        reprogramado: {
-          bg: "#1e3a5f",
-          border: "1.5px solid #5daaff",
-          icon: "↪️",
-          txt: "Reprog.",
-          txtCol: "#cfe6ff",
-          subCol: "#8fc4ff"
         }
       }[info.estado];
-      const sub = info.estado === "reprogramado" ? `→ ${info.reprogramacion.destinoFecha.slice(8, 10)}/${info.reprogramacion.destinoFecha.slice(5, 7)}` : info.completoD ? "Listo" : `${info.visitadosD.length}/${info.clientesD.length}`;
+      const sub = info.completoD ? "Listo" : `${info.visitadosD.length}/${info.clientesD.length}`;
       return /*#__PURE__*/React.createElement("button", {
         style: {
           background: cfg.bg,
@@ -588,7 +533,7 @@ function MenuDias({
           cursor: "pointer",
           flexShrink: 0
         },
-        onClick: () => info.estado === "reprogramado" ? onDiaHoy(info.reprogramacion.destinoDia, info.reprogramacion.destinoFecha) : info.completoD ? onDiaResumen && onDiaResumen(d, info.fechaSesion) : onDiaHoy(d, info.fechaSesion)
+        onClick: () => info.completoD ? onDiaResumen && onDiaResumen(d, info.fechaSesion) : onDiaHoy(d, info.fechaSesion)
       }, /*#__PURE__*/React.createElement("span", {
         style: {
           fontSize: 16
@@ -653,75 +598,7 @@ function MenuDias({
         fontSize: 13
       },
       onClick: () => setEditandoZona(null)
-    }, "✕"))), reprogramando === d && /*#__PURE__*/React.createElement("div", {
-      style: {
-        background: "var(--color-background-secondary)",
-        border: "0.5px solid var(--color-border-secondary)",
-        borderRadius: 10,
-        padding: "10px 14px",
-        marginTop: 2
-      },
-      onClick: e => e.stopPropagation()
-    }, (() => {
-      const reprogAct = (reprogramaciones || []).find(r => r.dia === d && r.fechaOriginal === fechaRealPorDia[d]);
-      const fmtLarga = fk => {
-        try {
-          return new Date(fk + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
-        } catch {
-          return fk;
-        }
-      };
-      if (reprogAct) {
-        return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
-          style: { fontSize: 13, color: "var(--color-text-primary)", marginBottom: 4 }
-        }, "Reprogramado: ", d, " ", fmtLarga(fechaRealPorDia[d]), " → ", fmtLarga(reprogAct.destinoFecha), " (", reprogAct.destinoDia, ")"), reprogAct.motivo && /*#__PURE__*/React.createElement("div", {
-          style: { fontSize: 12, color: "var(--color-text-secondary)", marginBottom: 8 }
-        }, "Motivo: ", reprogAct.motivo), /*#__PURE__*/React.createElement("div", {
-          style: { display: "flex", gap: 8, marginTop: 6 }
-        }, /*#__PURE__*/React.createElement("button", {
-          style: { ...s.btn, padding: "6px 14px", fontSize: 13 },
-          onClick: () => {
-            onCancelarReprogramacion(d, fechaRealPorDia[d]);
-            setReprogramando(null);
-          }
-        }, "Cancelar reprogramación"), /*#__PURE__*/React.createElement("button", {
-          style: { ...s.btn, padding: "6px 10px", fontSize: 13 },
-          onClick: () => setReprogramando(null)
-        }, "✕")));
-      }
-      const manana = (() => {
-        const dd = new Date(fechaRealPorDia[d] + "T12:00:00");
-        dd.setDate(dd.getDate() + 1);
-        return `${dd.getFullYear()}-${String(dd.getMonth() + 1).padStart(2, '0')}-${String(dd.getDate()).padStart(2, '0')}`;
-      })();
-      return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
-        style: { fontSize: 12, color: "var(--color-text-secondary)", marginBottom: 6 }
-      }, "Pasar el reparto de ", d, " (", fmtLarga(fechaRealPorDia[d]), ") a otra fecha:"), /*#__PURE__*/React.createElement("input", {
-        id: `reprog-fecha-${d}`,
-        type: "date",
-        style: { ...s.input, marginBottom: 8 },
-        defaultValue: manana
-      }), /*#__PURE__*/React.createElement("input", {
-        id: `reprog-motivo-${d}`,
-        style: { ...s.input, marginBottom: 8 },
-        placeholder: "Motivo (opcional, ej: Feriado)"
-      }), /*#__PURE__*/React.createElement("div", {
-        style: { display: "flex", gap: 8 }
-      }, /*#__PURE__*/React.createElement("button", {
-        style: { ...s.btnPrimary, padding: "6px 14px", fontSize: 13, whiteSpace: "nowrap" },
-        onClick: () => {
-          const destinoFecha = document.getElementById(`reprog-fecha-${d}`).value;
-          if (!destinoFecha) return;
-          const motivo = document.getElementById(`reprog-motivo-${d}`).value.trim();
-          const destinoDia = NOMBRES_DIA[new Date(destinoFecha + "T12:00:00").getDay()];
-          onReprogramarDia(d, fechaRealPorDia[d], destinoDia, destinoFecha, motivo);
-          setReprogramando(null);
-        }
-      }, "Guardar"), /*#__PURE__*/React.createElement("button", {
-        style: { ...s.btn, padding: "6px 10px", fontSize: 13 },
-        onClick: () => setReprogramando(null)
-      }, "✕")));
-    })()), deudaExpandida === d && /*#__PURE__*/React.createElement("div", {
+    }, "✕"))), deudaExpandida === d && /*#__PURE__*/React.createElement("div", {
       style: {
         background: "var(--color-background-secondary)",
         border: "0.5px solid var(--color-border-secondary)",
