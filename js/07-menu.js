@@ -588,7 +588,7 @@ function MenuDias({
           cursor: "pointer",
           flexShrink: 0
         },
-        onClick: () => info.estado === "reprogramado" ? onDiaHoy(info.reprogramacion.destinoDia, info.reprogramacion.destinoFecha) : info.completoD ? onDiaResumen && onDiaResumen(d, info.fechaSesion) : onDiaHoy(d, info.fechaSesion)
+        onClick: () => info.estado === "reprogramado" ? onDiaHoy(d, info.reprogramacion.destinoFecha) : info.completoD ? onDiaResumen && onDiaResumen(d, info.fechaSesion) : onDiaHoy(d, info.fechaSesion)
       }, /*#__PURE__*/React.createElement("span", {
         style: {
           fontSize: 16
@@ -1041,7 +1041,7 @@ function MenuDias({
       className: "lc-dia-badge",
       onClick: e => {
         e.stopPropagation();
-        info.estado === "reprogramado" ? onDiaHoy(info.reprogramacion.destinoDia, info.reprogramacion.destinoFecha) : info.completoD ? (onDiaResumen && onDiaResumen(d, info.fechaSesion)) : onDiaHoy(d, info.fechaSesion);
+        info.estado === "reprogramado" ? onDiaHoy(d, info.reprogramacion.destinoFecha) : info.completoD ? (onDiaResumen && onDiaResumen(d, info.fechaSesion)) : onDiaHoy(d, info.fechaSesion);
       },
       style: {
         marginTop: 8,
@@ -1134,7 +1134,7 @@ function MenuDias({
     }, "⚠ ", fmt(totalDeuda)) : React.createElement("div", {
       style: { fontSize: 10.5, fontWeight: 700, color: "var(--color-text-success)", marginTop: 1 }
     }, "✓ Sin deudas"), cfg && React.createElement("div", {
-      onClick: () => { info.estado === "reprogramado" ? onDiaHoy(info.reprogramacion.destinoDia, info.reprogramacion.destinoFecha) : info.completoD ? (onDiaResumen && onDiaResumen(d, info.fechaSesion)) : onDiaHoy(d, info.fechaSesion); },
+      onClick: () => { info.estado === "reprogramado" ? onDiaHoy(d, info.reprogramacion.destinoFecha) : info.completoD ? (onDiaResumen && onDiaResumen(d, info.fechaSesion)) : onDiaHoy(d, info.fechaSesion); },
       style: {
         marginTop: 4,
         display: "inline-flex",
