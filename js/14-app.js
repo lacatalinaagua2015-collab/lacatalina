@@ -3313,6 +3313,121 @@ function App() {
     saveNoVisitas(noVisitasCorregidas);
     alert(`Listo — se corrigieron ${cambiosVentas} venta(s) y ${cambiosNV} marca(s) de "no visita".`);
   };
+  // Pedido puntual del usuario (2026-12-09): 6 clientes de Martes quedaron
+  // sin registrar el 01/12 (a algunos se les borró sin querer la marca de
+  // "no quiso/no estaba" al revisar el historial, a Montes de Oca nunca se
+  // le cargó nada ese día). El usuario confirmó dato por dato qué pasó
+  // realmente ese día; esto los carga, con la misma protección de siempre:
+  // se muestra qué se va a cargar y se pide confirmar antes de guardar.
+  const cargarFaltantes20261201 = () => {
+    const fecha = "2026-12-01";
+    const diaF = "Martes";
+    const ahora = Date.now();
+    const yaExisteVenta = ventas.some(v => v.clienteId === 324 && v.fechaKey === fecha);
+    const yaExisteNV = cid => (noVisitas || []).some(v => v.clienteId === cid && v.fecha === fecha);
+    const nvNuevas = [{
+      clienteId: 1793747510508009,
+      motivo: "noquiso"
+    }, {
+      clienteId: 1793747415329007,
+      motivo: "noquiso"
+    }, {
+      clienteId: 1793747284267005,
+      motivo: "noquiso"
+    }, {
+      clienteId: 338,
+      motivo: "noquiso"
+    }, {
+      clienteId: 335,
+      motivo: "noesta"
+    }].filter(x => !yaExisteNV(x.clienteId));
+    const agregarVenta = !yaExisteVenta;
+    if (!agregarVenta && nvNuevas.length === 0) {
+      alert("Ya están cargados todos estos registros, no hace falta nada.");
+      return;
+    }
+    const resumen = [agregarVenta ? "• Montes de Oca: venta de 2 Sifón 1.5L + 1 Bidón 20L ($8.600, contado)" : null, ...nvNuevas.map(x => {
+      const nombre = (clientes.find(c => c.id === x.clienteId) || {}).nombre || x.clienteId;
+      return `• ${nombre}: ${x.motivo === "noesta" ? "No estaba" : "No quiso comprar"}`;
+    })].filter(Boolean).join("\n");
+    if (!window.confirm(`Se va a cargar, con fecha 01/12/2026:\n\n${resumen}\n\n¿Confirmás?`)) return;
+    if (agregarVenta) {
+      const nuevaVenta = {
+        id: ahora,
+        clienteId: 324,
+        cliente: "Montes de Oca",
+        dia: diaF,
+        fecha: "1/12/2026",
+        fechaKey: fecha,
+        hora: "",
+        detalle: [{
+          cantidad: 2,
+          nombre: "Sifón 1.5L",
+          precio: 1000,
+          total: 2000
+        }, {
+          cantidad: 1,
+          nombre: "Bidón 20L",
+          precio: 6600,
+          total: 6600
+        }],
+        bruto: 8600,
+        desc: 0,
+        aPagar: 8600,
+        costo: 1633.32,
+        ganancia: 6966.68,
+        neto: 8600,
+        pago: "contado",
+        montoEfec: 0,
+        montoTrans: 0,
+        pagadoNum: 8600,
+        saldoAntes: 0,
+        saldoAplicado: 0,
+        saldoDelta: 0,
+        envDev: [],
+        envPrest: [],
+        obs: "Ingresado manualmente el 09/12 — venta real del 01/12 que no había quedado registrada.",
+        transConfirmada: false,
+        _upd: ahora
+      };
+      saveVentas(prev => [...prev, nuevaVenta]);
+      registrarAuditoria("editada", {
+        clienteId: 324,
+        cliente: "Montes de Oca",
+        fechaVenta: fecha,
+        detalleAntes: "(sin registrar)",
+        pagoAntes: "",
+        montoAntes: 0,
+        detalleDespues: "2× Sifón 1.5L, 1× Bidón 20L",
+        pagoDespues: "contado",
+        montoDespues: 8600
+      });
+    }
+    if (nvNuevas.length) {
+      saveNoVisitas(prev => [...(prev || []), ...nvNuevas.map(x => ({
+        clienteId: x.clienteId,
+        dia: diaF,
+        fecha,
+        motivo: x.motivo,
+        _upd: ahora
+      }))]);
+      nvNuevas.forEach(x => {
+        const nombre = (clientes.find(c => c.id === x.clienteId) || {}).nombre || "";
+        registrarAuditoria("editada", {
+          clienteId: x.clienteId,
+          cliente: nombre,
+          fechaVenta: fecha,
+          detalleAntes: "(sin registrar)",
+          pagoAntes: "",
+          montoAntes: 0,
+          detalleDespues: `No visita (${x.motivo}) · ${diaF}`,
+          pagoDespues: "",
+          montoDespues: 0
+        });
+      });
+    }
+    alert("Listo, se cargaron los registros faltantes del 01/12.");
+  };
   // Extraído para poder usarse tanto desde la pantalla completa de venta
   // (pantalla "venta") como desde la tarjeta compacta en la lista de
   // clientes: marca "no quiere" y, si quedaron envases prestados/devueltos
