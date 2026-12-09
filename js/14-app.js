@@ -4173,6 +4173,23 @@ function App() {
       }]);
     },
     onQuitarNoVisita: clienteId => {
+      // AUDITORÍA (pedido del usuario 2026-12-09): antes esto se borraba
+      // sin dejar rastro de qué era ni por qué se sacó — si después hacía
+      // falta volver a ponerlo, no había forma de saber qué decía. Ahora
+      // se guarda en Auditoría (Config → "📜 Auditoría de cambios") antes
+      // de borrarlo: cliente, día/fecha y motivo (no quiso / no estaba).
+      const nvQuitada = (noVisitas || []).find(v => v.clienteId === clienteId && v.dia === diaActual && v.fecha === fechaActual);
+      if (nvQuitada) {
+        const cNombre = (clientes.find(c => c.id === clienteId) || {}).nombre || "";
+        registrarAuditoria("eliminada", {
+          clienteId,
+          cliente: cNombre,
+          fechaVenta: fechaActual,
+          detalleTxt: `No visita (${nvQuitada.motivo || "sin especificar"}) · ${diaActual}`,
+          pago: "",
+          monto: 0
+        });
+      }
       registrarTombstoneNoVisita(clienteId, diaActual, fechaActual);
       saveNoVisitas(prev => (prev || []).filter(v => !(v.clienteId === clienteId && v.dia === diaActual && v.fecha === fechaActual)));
     },
@@ -4373,6 +4390,23 @@ function App() {
       }]);
     },
     onQuitarNoVisita: clienteId => {
+      // AUDITORÍA (pedido del usuario 2026-12-09): antes esto se borraba
+      // sin dejar rastro de qué era ni por qué se sacó — si después hacía
+      // falta volver a ponerlo, no había forma de saber qué decía. Ahora
+      // se guarda en Auditoría (Config → "📜 Auditoría de cambios") antes
+      // de borrarlo: cliente, día/fecha y motivo (no quiso / no estaba).
+      const nvQuitada = (noVisitas || []).find(v => v.clienteId === clienteId && v.dia === diaActual && v.fecha === fechaActual);
+      if (nvQuitada) {
+        const cNombre = (clientes.find(c => c.id === clienteId) || {}).nombre || "";
+        registrarAuditoria("eliminada", {
+          clienteId,
+          cliente: cNombre,
+          fechaVenta: fechaActual,
+          detalleTxt: `No visita (${nvQuitada.motivo || "sin especificar"}) · ${diaActual}`,
+          pago: "",
+          monto: 0
+        });
+      }
       registrarTombstoneNoVisita(clienteId, diaActual, fechaActual);
       saveNoVisitas(prev => (prev || []).filter(v => !(v.clienteId === clienteId && v.dia === diaActual && v.fecha === fechaActual)));
     },
