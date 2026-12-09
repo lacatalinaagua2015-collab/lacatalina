@@ -2337,10 +2337,25 @@ function PlanillaGeneral({
   dias,
   ventas,
   clientes,
+  planillas,
+  onCongelarSiHaceFalta,
   onVerPlanilla,
   onVolver
 }) {
-  const resumenes = (dias || []).map(d => calcResumenDiaPlanilla(d, fecha, ventas, clientes));
+  // Congela (si hace falta) la planilla de cada día ya terminado apenas se
+  // abre esta pantalla — ver congelarPlanillaSiHaceFalta en 03-utils.js.
+  React.useEffect(() => {
+    if (!onCongelarSiHaceFalta) return;
+    (dias || []).forEach(d => onCongelarSiHaceFalta(d, fecha));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const resumenes = (dias || []).map(d => {
+    const p = (planillas || {})[`${d}_${fecha}`];
+    if (p && p.cerrado && p.resumenCerrado) {
+      return { ...p.resumenCerrado, dia: d, notasPosteriores: p.notasPosteriores || [] };
+    }
+    return { ...calcResumenDiaPlanilla(d, fecha, ventas, clientes), notasPosteriores: [] };
+  });
   const total = resumenes.reduce((a, r) => ({
     cantEntregas: a.cantEntregas + r.cantEntregas,
     cobEfectivo: a.cobEfectivo + r.cobEfectivo,

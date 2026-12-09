@@ -2394,6 +2394,19 @@ function App() {
       return next;
     });
   };
+  // Congelado de planillas de días ya terminados (pedido del usuario,
+  // 2026-12-09) — ver congelarPlanillaSiHaceFalta/notaPosteriorAlCierre en
+  // 03-utils.js para el porqué. Se llama desde la Planilla general al
+  // abrirla (congela lo que haga falta) y desde cualquier borrado/edición
+  // de una venta o "no visita" vieja (deja la aclaración, sin tocar el
+  // total ya congelado).
+  const congelarSiHaceFalta = (dia, fecha) => {
+    const hoyFechaKey = new Date().toLocaleDateString("en-CA");
+    savePlanillasCloud(prev => congelarPlanillaSiHaceFalta(prev, dia, fecha, ventas, clientes, hoyFechaKey));
+  };
+  const anotarPosteriorAlCierre = (dia, fecha, texto) => {
+    savePlanillasCloud(prev => notaPosteriorAlCierre(prev, dia, fecha, texto));
+  };
   const saveStock = v => {
     setStock(prev => {
       const next = typeof v === "function" ? v(prev) : v;
@@ -4296,6 +4309,8 @@ function App() {
     dias: Object.keys(planillas || {}).filter(k => k.endsWith(`_${fechaActual}`)).map(k => k.slice(0, k.length - fechaActual.length - 1)),
     ventas: ventas,
     clientes: clientes,
+    planillas: planillas,
+    onCongelarSiHaceFalta: congelarSiHaceFalta,
     onVerPlanilla: d => {
       setDiaActual(d);
       setOrigenFecha("general");
