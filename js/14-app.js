@@ -876,7 +876,11 @@ function App() {
   const aplicarTombstonesRemotos = remotos => {
     const CUARENTA_CINCO_DIAS = 45 * 24 * 60 * 60 * 1000;
     const ahoraT = Date.now();
-    const vigente = t => ahoraT - (Number(t.ts) || 0) < CUARENTA_CINCO_DIAS;
+    // Pedido de Guillermo (2026-12-09): un cliente eliminado no puede volver
+    // a aparecer NUNCA, ni aunque hayan pasado meses -- por eso la marca de
+    // "clientes" borrados no vence (las demás entidades siguen venciendo a
+    // los 45 días como antes).
+    const vigente = t => t.entidad === "clientes" || ahoraT - (Number(t.ts) || 0) < CUARENTA_CINCO_DIAS;
     const listaRemota = (Array.isArray(remotos) ? remotos : []).filter(t => t && t.entidad && vigente(t));
     const porEntidad = {};
     listaRemota.forEach(t => {
@@ -3152,7 +3156,10 @@ function App() {
       const ahoraT = Date.now();
       const prevT = JSON.parse(localStorage.getItem(key) || "[]");
       const CUARENTA_CINCO_DIAS = 45 * 24 * 60 * 60 * 1000;
-      const vivoT = prevT.filter(t => ahoraT - t.ts < CUARENTA_CINCO_DIAS);
+      // Pedido de Guillermo (2026-12-09): un cliente eliminado no debe poder
+      // volver a aparecer nunca, así que su marca de borrado no se poda por
+      // antigüedad (las demás entidades siguen podándose a los 45 días).
+      const vivoT = entidad === "clientes" ? prevT : prevT.filter(t => ahoraT - t.ts < CUARENTA_CINCO_DIAS);
       vivoT.push({
         id,
         ts: ahoraT
