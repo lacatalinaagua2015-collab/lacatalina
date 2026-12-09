@@ -3019,31 +3019,6 @@ function App() {
     ventas.filter(v => v.clienteId === clienteId).forEach(v => registrarTombstoneId("ventas", v.id));
     (noVisitas || []).filter(v => v.clienteId === clienteId).forEach(v => registrarTombstoneNoVisita(v.clienteId, v.dia, v.fecha));
     (recordatorios || []).filter(r => r.clienteId === clienteId).forEach(r => registrarTombstoneId("recordatorios", r.id));
-    // AUDITORÍA del borrado en cascada (antes esto se perdía sin dejar
-    // rastro: el tombstone solo marca "esto se borró", no QUÉ era. Ahora
-    // se deja el mismo detalle que deja eliminarVenta, para poder revisar
-    // después qué tenía un cliente si hizo falta borrarlo por error).
-    ventas.filter(v => v.clienteId === clienteId && !v._esMixtoTrans).forEach(v => {
-      const det = (Array.isArray(v.detalle) ? v.detalle : Object.values(v.detalle || {})).map(d => `${d.cantidad}× ${d.nombre}`).join(", ");
-      registrarAuditoria("eliminada", {
-        clienteId: v.clienteId,
-        cliente: v.cliente || (eliminado && eliminado.nombre) || "",
-        fechaVenta: v.fecha || v.fechaKey || "",
-        detalleTxt: (det || "(sin productos)") + " (cliente eliminado)",
-        pago: v.pago || "",
-        monto: v.neto || 0
-      });
-    });
-    (noVisitas || []).filter(v => v.clienteId === clienteId).forEach(v => {
-      registrarAuditoria("eliminada", {
-        clienteId: v.clienteId,
-        cliente: (eliminado && eliminado.nombre) || "",
-        fechaVenta: v.fecha || "",
-        detalleTxt: `No visita (${v.tipo || v.motivo || "sin especificar"}) · ${v.dia || ""} (cliente eliminado)`,
-        pago: "",
-        monto: 0
-      });
-    });
     saveVentas(prev => prev.filter(v => v.clienteId !== clienteId));
     saveNoVisitas(prev => (prev || []).filter(v => v.clienteId !== clienteId));
     saveRecordatorios(prev => (prev || []).filter(r => r.clienteId !== clienteId));
