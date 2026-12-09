@@ -3220,6 +3220,83 @@ function App() {
       });
     } catch {}
   };
+  // Pedido del usuario (2026-12-09, bug del reprogramado que mezcló Martes
+  // y Miércoles en un solo día): herramienta de reparación en Config →
+  // Auditoría. Recorre TODAS las ventas y "no visitas" buscando registros
+  // cuyo campo `dia` no coincide con el día real del cliente dueño (cada
+  // cliente tiene un solo día fijo, así que esa es la fuente de verdad) y
+  // los corrige. No toca nada si el cliente del registro ya no existe (no
+  // hay con qué comparar) ni si ya está todo bien.
+  const corregirDiasMezclados = () => {
+    const clienteDiaMap = {};
+    clientes.forEach(c => {
+      clienteDiaMap[c.id] = c.dia;
+    });
+    const ahora = Date.now();
+    let cambiosVentas = 0;
+    let cambiosNV = 0;
+    const ventasCorregidas = ventas.map(v => {
+      const diaReal = clienteDiaMap[v.clienteId];
+      if (diaReal && diaReal !== v.dia) {
+        cambiosVentas++;
+        if (!v._esMixtoTrans) {
+          const det = (Array.isArray(v.detalle) ? v.detalle : Object.values(v.detalle || {})).map(d => `${d.cantidad}× ${d.nombre}`).join(", ");
+          registrarAuditoria("editada", {
+            clienteId: v.clienteId,
+            cliente: v.cliente || "",
+            fechaVenta: v.fecha || v.fechaKey || "",
+            detalleAntes: `${det || "(sin productos)"} · día: ${v.dia}`,
+            pagoAntes: v.pago || "",
+            montoAntes: v.neto || 0,
+            detalleDespues: `${det || "(sin productos)"} · día: ${diaReal}`,
+            pagoDespues: v.pago || "",
+            montoDespues: v.neto || 0
+          });
+        }
+        return {
+          ...v,
+          dia: diaReal,
+          _upd: ahora
+        };
+      }
+      return v;
+    });
+    const noVisitasCorregidas = [];
+    (noVisitas || []).forEach(v => {
+      const diaReal = clienteDiaMap[v.clienteId];
+      if (diaReal && diaReal !== v.dia) {
+        cambiosNV++;
+        registrarTombstoneNoVisita(v.clienteId, v.dia, v.fecha);
+        registrarAuditoria("editada", {
+          clienteId: v.clienteId,
+          cliente: (clientes.find(c => c.id === v.clienteId) || {}).nombre || "",
+          fechaVenta: v.fecha || "",
+          detalleAntes: `No visita (${v.motivo || "sin especificar"}) · día: ${v.dia}`,
+          pagoAntes: "",
+          montoAntes: 0,
+          detalleDespues: `No visita (${v.motivo || "sin especificar"}) · día: ${diaReal}`,
+          pagoDespues: "",
+          montoDespues: 0
+        });
+        noVisitasCorregidas.push({
+          ...v,
+          dia: diaReal,
+          _upd: ahora
+        });
+      } else {
+        noVisitasCorregidas.push(v);
+      }
+    });
+    const total = cambiosVentas + cambiosNV;
+    if (total === 0) {
+      alert("No se encontró ninguna venta o marca de \"no visita\" con el día distinto al del cliente. No hace falta corregir nada.");
+      return;
+    }
+    if (!window.confirm(`Se encontraron ${cambiosVentas} venta(s) y ${cambiosNV} marca(s) de "no visita" con el día cambiado respecto al cliente dueño. Se van a corregir para que coincidan con el día real de cada cliente (queda registrado en Auditoría, con el antes y el después). ¿Confirmás?`)) return;
+    saveVentas(ventasCorregidas);
+    saveNoVisitas(noVisitasCorregidas);
+    alert(`Listo — se corrigieron ${cambiosVentas} venta(s) y ${cambiosNV} marca(s) de "no visita".`);
+  };
   // Extraído para poder usarse tanto desde la pantalla completa de venta
   // (pantalla "venta") como desde la tarjeta compacta en la lista de
   // clientes: marca "no quiere" y, si quedaron envases prestados/devueltos
@@ -5235,7 +5312,8 @@ function App() {
     },
     tabInicial: tabConfig,
     noVisitas: noVisitas,
-    onDiagnostico: () => irA("diagnostico")
+    onDiagnostico: () => irA("diagnostico"),
+    onCorregirDiasMezclados: corregirDiasMezclados
   }), pantalla === "diagnostico" && /*#__PURE__*/React.createElement(Diagnostico, {
     onVolver: () => irA("config")
   }), deshacerVenta && /*#__PURE__*/React.createElement("div", {
