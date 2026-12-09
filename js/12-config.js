@@ -737,7 +737,8 @@ function AuditoriaGlobal({
   auditoria,
   ventas,
   onVolver,
-  onCorregirDiasMezclados
+  onCorregirDiasMezclados,
+  onCargarFaltantes20261201
 }) {
   const [filtro, setFiltro] = React.useState("todos"); // todos | eliminada | editada | ajuste
   const [busca, setBusca] = React.useState("");
@@ -838,7 +839,17 @@ function AuditoriaGlobal({
       border: "1px solid var(--color-border-secondary)"
     },
     onClick: onCorregirDiasMezclados
-  }, "🔧 Revisar y corregir días mezclados"), /*#__PURE__*/React.createElement("input", {
+  }, "🔧 Revisar y corregir días mezclados"), onCargarFaltantes20261201 && /*#__PURE__*/React.createElement("button", {
+    style: {
+      ...s.btn,
+      width: "100%",
+      marginBottom: 12,
+      fontSize: 13,
+      background: "var(--color-background-tertiary)",
+      border: "1px solid var(--color-border-secondary)"
+    },
+    onClick: onCargarFaltantes20261201
+  }, "🗓 Cargar 6 registros faltantes del 01/12"), /*#__PURE__*/React.createElement("input", {
     style: {
       ...s.input,
       marginBottom: 8,
@@ -965,7 +976,8 @@ function Config({
   tabInicial,
   noVisitas,
   onDiagnostico,
-  onCorregirDiasMezclados
+  onCorregirDiasMezclados,
+  onCargarFaltantes20261201
 }) {
   const [tab, setTab] = useState(["datos", "vehiculo", "apariencia"].includes(tabInicial) ? tabInicial : "datos");
   const [abiertoNotif, setAbiertoNotif] = useState(false);
@@ -1026,7 +1038,8 @@ function Config({
       auditoria: auditoria,
       ventas: ventas,
       onVolver: () => setVerAuditoria(false),
-      onCorregirDiasMezclados: onCorregirDiasMezclados
+      onCorregirDiasMezclados: onCorregirDiasMezclados,
+      onCargarFaltantes20261201: onCargarFaltantes20261201
     });
   }
   const saveMantVeh = lista => {

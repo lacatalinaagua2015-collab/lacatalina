@@ -5505,7 +5505,8 @@ ${descripcion}
     tabInicial: tabConfig,
     noVisitas: noVisitas,
     onDiagnostico: () => irA("diagnostico"),
-    onCorregirDiasMezclados: corregirDiasMezclados
+    onCorregirDiasMezclados: corregirDiasMezclados,
+    onCargarFaltantes20261201: cargarFaltantes20261201
   }), pantalla === "diagnostico" && /*#__PURE__*/React.createElement(Diagnostico, {
     onVolver: () => irA("config")
   }), deshacerVenta && /*#__PURE__*/React.createElement("div", {
