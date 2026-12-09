@@ -517,7 +517,7 @@ function MenuDias({
           subCol: "#b5d4f4"
         }
       }[info.estado];
-      const sub = info.completoD ? "Listo" : `${info.visitadosD.length}/${info.clientesD.length}`;
+      const sub = info.completoD ? "Listo" : `Faltan ${info.clientesD.length - info.visitadosD.length}`;
       return /*#__PURE__*/React.createElement("button", {
         style: {
           background: cfg.bg,
@@ -767,7 +767,7 @@ function MenuDias({
     const zona = (zonasReparto || {})[d] || "";
     const info = estadoPorDia[d];
     const cfg = info ? cfgEstado[info.estado] : null;
-    const sub = info ? (info.completoD ? cfg.txt : `${cfg.txt} ${info.visitadosD.length}/${info.clientesD.length}`) : null;
+    const sub = info ? (info.completoD ? cfg.txt : `${cfg.txt} · faltan ${info.clientesD.length - info.visitadosD.length}`) : null;
     return React.createElement("button", {
       key: d,
       className: "lc-dia-box",
@@ -869,7 +869,7 @@ function MenuDias({
     const zona = (zonasReparto || {})[d] || "";
     const info = estadoPorDia[d];
     const cfg = info ? cfgEstado[info.estado] : null;
-    const sub = info ? (info.completoD ? cfg.txt : `${cfg.txt} ${info.visitadosD.length}/${info.clientesD.length}`) : null;
+    const sub = info ? (info.completoD ? cfg.txt : `${cfg.txt} · faltan ${info.clientesD.length - info.visitadosD.length}`) : null;
     const aroColor = totalDeuda > 0 ? "var(--color-text-danger)" : "var(--color-text-success)";
     // Pedido del usuario (2026-10-25): en vez del aro completo, un arco de
     // un tercio del circulo, abajo a la izquierda -- box-shadow no puede
