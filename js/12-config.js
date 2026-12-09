@@ -736,9 +736,7 @@ function LimpiarBackupsLocales() {
 function AuditoriaGlobal({
   auditoria,
   ventas,
-  onVolver,
-  onCorregirDiasMezclados,
-  onCargarFaltantes20261201
+  onVolver
 }) {
   const [filtro, setFiltro] = React.useState("todos"); // todos | eliminada | editada | ajuste
   const [busca, setBusca] = React.useState("");
@@ -829,27 +827,7 @@ function AuditoriaGlobal({
       margin: "0 0 10px",
       lineHeight: 1.5
     }
-  }, "Ventas eliminadas, ventas editadas (antes/después) y ajustes de saldo, de todos los clientes. Se guardan los últimos 200 cambios de cada tipo."), onCorregirDiasMezclados && /*#__PURE__*/React.createElement("button", {
-    style: {
-      ...s.btn,
-      width: "100%",
-      marginBottom: 12,
-      fontSize: 13,
-      background: "var(--color-background-tertiary)",
-      border: "1px solid var(--color-border-secondary)"
-    },
-    onClick: onCorregirDiasMezclados
-  }, "🔧 Revisar y corregir días mezclados"), onCargarFaltantes20261201 && /*#__PURE__*/React.createElement("button", {
-    style: {
-      ...s.btn,
-      width: "100%",
-      marginBottom: 12,
-      fontSize: 13,
-      background: "var(--color-background-tertiary)",
-      border: "1px solid var(--color-border-secondary)"
-    },
-    onClick: onCargarFaltantes20261201
-  }, "🗓 Cargar 6 registros faltantes del 01/12"), /*#__PURE__*/React.createElement("input", {
+  }, "Ventas eliminadas, ventas editadas (antes/después) y ajustes de saldo, de todos los clientes. Se guardan los últimos 200 cambios de cada tipo."), /*#__PURE__*/React.createElement("input", {
     style: {
       ...s.input,
       marginBottom: 8,
@@ -975,9 +953,7 @@ function Config({
   setEcToken,
   tabInicial,
   noVisitas,
-  onDiagnostico,
-  onCorregirDiasMezclados,
-  onCargarFaltantes20261201
+  onDiagnostico
 }) {
   const [tab, setTab] = useState(["datos", "vehiculo", "apariencia"].includes(tabInicial) ? tabInicial : "datos");
   const [abiertoNotif, setAbiertoNotif] = useState(false);
@@ -1037,9 +1013,7 @@ function Config({
     return /*#__PURE__*/React.createElement(AuditoriaGlobal, {
       auditoria: auditoria,
       ventas: ventas,
-      onVolver: () => setVerAuditoria(false),
-      onCorregirDiasMezclados: onCorregirDiasMezclados,
-      onCargarFaltantes20261201: onCargarFaltantes20261201
+      onVolver: () => setVerAuditoria(false)
     });
   }
   const saveMantVeh = lista => {

@@ -166,53 +166,6 @@ function calcResumenDiaPlanilla(dia, fecha, ventas, clientes) {
     totalCobrado: cobEfectivo + cobTransNeto
   };
 }
-// Pedido del usuario (2026-12-09): la planilla de un día YA TERMINADO no se
-// tiene que recalcular más — si después se borra o edita una venta de ese
-// día (por accidente, por una corrección, por lo que sea), el total de esa
-// planilla se queda como estaba. Se "congela" sola la primera vez que se
-// abre después de que terminó ese día (fecha < hoy): calcula el resumen
-// con calcResumenDiaPlanilla UNA vez y lo guarda adentro de la planilla
-// (resumenCerrado). De ahí en más, lo que se muestra es resumenCerrado, no
-// un recálculo en vivo. Si el día es hoy (o futuro), no se toca — ese
-// todavía está en curso y tiene que seguir actualizándose solo.
-function congelarPlanillaSiHaceFalta(planillasActuales, dia, fecha, ventas, clientes, hoyFechaKey) {
-  if (!dia || !fecha || fecha >= hoyFechaKey) return planillasActuales;
-  const key = `${dia}_${fecha}`;
-  const actual = planillasActuales[key];
-  if (actual && actual.cerrado) return planillasActuales;
-  const resumen = calcResumenDiaPlanilla(dia, fecha, ventas, clientes);
-  return {
-    ...planillasActuales,
-    [key]: {
-      ...(actual || planillaDiaVacia()),
-      cerrado: true,
-      resumenCerrado: resumen,
-      fechaCierre: hoyFechaKey
-    }
-  };
-}
-// Agrega una aclaración a una planilla YA CERRADA cuando algo de ese día se
-// borra/edita después — nunca toca resumenCerrado, solo deja constancia
-// visible en la propia Planilla (además de Auditoría, que ya lo registra en
-// detalle). Si la planilla de ese día ni siquiera está cerrada todavía
-// (es de hoy, o nunca se abrió), no hace nada -- no hace falta la nota
-// porque el total en vivo ya refleja el cambio solo.
-function notaPosteriorAlCierre(planillasActuales, dia, fecha, texto) {
-  const key = `${dia}_${fecha}`;
-  const actual = planillasActuales[key];
-  if (!actual || !actual.cerrado) return planillasActuales;
-  const notas = Array.isArray(actual.notasPosteriores) ? actual.notasPosteriores : [];
-  return {
-    ...planillasActuales,
-    [key]: {
-      ...actual,
-      notasPosteriores: [...notas, {
-        texto,
-        ts: Date.now()
-      }]
-    }
-  };
-}
 function debounceSave(fn) {
   _saveQueue = fn;
   if (_saveTimer) clearTimeout(_saveTimer);

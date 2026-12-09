@@ -2394,33 +2394,6 @@ function App() {
       return next;
     });
   };
-  // Congelado de planillas de días ya terminados (pedido del usuario,
-  // 2026-12-09) — ver congelarPlanillaSiHaceFalta/notaPosteriorAlCierre en
-  // 03-utils.js para el porqué. Se llama desde la Planilla general al
-  // abrirla (congela lo que haga falta) y desde cualquier borrado/edición
-  // de una venta o "no visita" vieja (deja la aclaración, sin tocar el
-  // total ya congelado).
-  const congelarSiHaceFalta = (dia, fecha) => {
-    const hoyFechaKey = new Date().toLocaleDateString("en-CA");
-    savePlanillasCloud(prev => congelarPlanillaSiHaceFalta(prev, dia, fecha, ventas, clientes, hoyFechaKey));
-  };
-  const anotarPosteriorAlCierre = (dia, fecha, texto) => {
-    savePlanillasCloud(prev => notaPosteriorAlCierre(prev, dia, fecha, texto));
-  };
-  // Pedido del usuario (2026-12-09, tras borrarse sin querer varias marcas
-  // y una venta vieja mientras revisaba historiales): borrar un registro
-  // de HOY sigue igual (un solo "¿Eliminar?"), pero borrar uno de un día
-  // que ya pasó pide una segunda confirmación aparte, más específica,
-  // porque no suele tener sentido borrar algo viejo y antes no había forma
-  // de frenarlo por las dudas.
-  const confirmarBorrarRegistroViejo = (fechaRegistro, descripcion) => {
-    const hoyFechaKey = new Date().toLocaleDateString("en-CA");
-    if (!fechaRegistro || fechaRegistro >= hoyFechaKey) return true;
-    return window.confirm(`Esto es un registro VIEJO (${fechaRegistro}), no de hoy:
-${descripcion}
-
-¿Seguro que corresponde eliminarlo? Una vez borrado no se puede deshacer — solo queda una nota en Auditoría.`);
-  };
   const saveStock = v => {
     setStock(prev => {
       const next = typeof v === "function" ? v(prev) : v;
@@ -3032,22 +3005,6 @@ ${descripcion}
           registrarPerdida(env, "Cliente eliminado sin recuperar envases", eliminado.nombre);
         }
       }
-      // Pedido del usuario (2026-12-09): al eliminar un cliente se borra
-      // TODO su historial a propósito (eso no se audita, es la regla) —
-      // pero si quedó debiendo plata, esa deuda no puede desaparecer sin
-      // dejar nada. Queda una sola línea en Auditoría con cuánto debía,
-      // igual que ya pasa con los envases sin devolver.
-      const saldoPendiente = Number(eliminado.saldo) || 0;
-      if (saldoPendiente < 0) {
-        registrarAuditoria("eliminada", {
-          clienteId,
-          cliente: eliminado.nombre || "",
-          fechaVenta: new Date().toLocaleDateString("en-CA"),
-          detalleTxt: `Cliente eliminado — quedó debiendo ${fmt(Math.abs(saldoPendiente))}`,
-          pago: "",
-          monto: saldoPendiente
-        });
-      }
     }
     registrarTombstoneId("clientes", clienteId);
     saveClientes(prev => {
@@ -3262,198 +3219,6 @@ ${descripcion}
         tombstones: juntarTombstonesLocales()
       });
     } catch {}
-  };
-  // Pedido del usuario (2026-12-09, bug del reprogramado que mezcló Martes
-  // y Miércoles en un solo día): herramienta de reparación en Config →
-  // Auditoría. Recorre TODAS las ventas y "no visitas" buscando registros
-  // cuyo campo `dia` no coincide con el día real del cliente dueño (cada
-  // cliente tiene un solo día fijo, así que esa es la fuente de verdad) y
-  // los corrige. No toca nada si el cliente del registro ya no existe (no
-  // hay con qué comparar) ni si ya está todo bien.
-  const corregirDiasMezclados = () => {
-    const clienteDiaMap = {};
-    clientes.forEach(c => {
-      clienteDiaMap[c.id] = c.dia;
-    });
-    const ahora = Date.now();
-    let cambiosVentas = 0;
-    let cambiosNV = 0;
-    const ventasCorregidas = ventas.map(v => {
-      const diaReal = clienteDiaMap[v.clienteId];
-      if (diaReal && diaReal !== v.dia) {
-        cambiosVentas++;
-        if (!v._esMixtoTrans) {
-          const det = (Array.isArray(v.detalle) ? v.detalle : Object.values(v.detalle || {})).map(d => `${d.cantidad}× ${d.nombre}`).join(", ");
-          registrarAuditoria("editada", {
-            clienteId: v.clienteId,
-            cliente: v.cliente || "",
-            fechaVenta: v.fecha || v.fechaKey || "",
-            detalleAntes: `${det || "(sin productos)"} · día: ${v.dia}`,
-            pagoAntes: v.pago || "",
-            montoAntes: v.neto || 0,
-            detalleDespues: `${det || "(sin productos)"} · día: ${diaReal}`,
-            pagoDespues: v.pago || "",
-            montoDespues: v.neto || 0
-          });
-        }
-        return {
-          ...v,
-          dia: diaReal,
-          _upd: ahora
-        };
-      }
-      return v;
-    });
-    const noVisitasCorregidas = [];
-    (noVisitas || []).forEach(v => {
-      const diaReal = clienteDiaMap[v.clienteId];
-      if (diaReal && diaReal !== v.dia) {
-        cambiosNV++;
-        registrarTombstoneNoVisita(v.clienteId, v.dia, v.fecha);
-        registrarAuditoria("editada", {
-          clienteId: v.clienteId,
-          cliente: (clientes.find(c => c.id === v.clienteId) || {}).nombre || "",
-          fechaVenta: v.fecha || "",
-          detalleAntes: `No visita (${v.motivo || "sin especificar"}) · día: ${v.dia}`,
-          pagoAntes: "",
-          montoAntes: 0,
-          detalleDespues: `No visita (${v.motivo || "sin especificar"}) · día: ${diaReal}`,
-          pagoDespues: "",
-          montoDespues: 0
-        });
-        noVisitasCorregidas.push({
-          ...v,
-          dia: diaReal,
-          _upd: ahora
-        });
-      } else {
-        noVisitasCorregidas.push(v);
-      }
-    });
-    const total = cambiosVentas + cambiosNV;
-    if (total === 0) {
-      alert("No se encontró ninguna venta o marca de \"no visita\" con el día distinto al del cliente. No hace falta corregir nada.");
-      return;
-    }
-    if (!window.confirm(`Se encontraron ${cambiosVentas} venta(s) y ${cambiosNV} marca(s) de "no visita" con el día cambiado respecto al cliente dueño. Se van a corregir para que coincidan con el día real de cada cliente (queda registrado en Auditoría, con el antes y el después). ¿Confirmás?`)) return;
-    saveVentas(ventasCorregidas);
-    saveNoVisitas(noVisitasCorregidas);
-    alert(`Listo — se corrigieron ${cambiosVentas} venta(s) y ${cambiosNV} marca(s) de "no visita".`);
-  };
-  // Pedido puntual del usuario (2026-12-09): 6 clientes de Martes quedaron
-  // sin registrar el 01/12 (a algunos se les borró sin querer la marca de
-  // "no quiso/no estaba" al revisar el historial, a Montes de Oca nunca se
-  // le cargó nada ese día). El usuario confirmó dato por dato qué pasó
-  // realmente ese día; esto los carga, con la misma protección de siempre:
-  // se muestra qué se va a cargar y se pide confirmar antes de guardar.
-  const cargarFaltantes20261201 = () => {
-    const fecha = "2026-12-01";
-    const diaF = "Martes";
-    const ahora = Date.now();
-    const yaExisteVenta = ventas.some(v => v.clienteId === 324 && v.fechaKey === fecha);
-    const yaExisteNV = cid => (noVisitas || []).some(v => v.clienteId === cid && v.fecha === fecha);
-    const nvNuevas = [{
-      clienteId: 1793747510508009,
-      motivo: "noquiso"
-    }, {
-      clienteId: 1793747415329007,
-      motivo: "noquiso"
-    }, {
-      clienteId: 1793747284267005,
-      motivo: "noquiso"
-    }, {
-      clienteId: 338,
-      motivo: "noquiso"
-    }, {
-      clienteId: 335,
-      motivo: "noesta"
-    }].filter(x => !yaExisteNV(x.clienteId));
-    const agregarVenta = !yaExisteVenta;
-    if (!agregarVenta && nvNuevas.length === 0) {
-      alert("Ya están cargados todos estos registros, no hace falta nada.");
-      return;
-    }
-    const resumen = [agregarVenta ? "• Montes de Oca: venta de 2 Sifón 1.5L + 1 Bidón 20L ($8.600, contado)" : null, ...nvNuevas.map(x => {
-      const nombre = (clientes.find(c => c.id === x.clienteId) || {}).nombre || x.clienteId;
-      return `• ${nombre}: ${x.motivo === "noesta" ? "No estaba" : "No quiso comprar"}`;
-    })].filter(Boolean).join("\n");
-    if (!window.confirm(`Se va a cargar, con fecha 01/12/2026:\n\n${resumen}\n\n¿Confirmás?`)) return;
-    if (agregarVenta) {
-      const nuevaVenta = {
-        id: ahora,
-        clienteId: 324,
-        cliente: "Montes de Oca",
-        dia: diaF,
-        fecha: "1/12/2026",
-        fechaKey: fecha,
-        hora: "",
-        detalle: [{
-          cantidad: 2,
-          nombre: "Sifón 1.5L",
-          precio: 1000,
-          total: 2000
-        }, {
-          cantidad: 1,
-          nombre: "Bidón 20L",
-          precio: 6600,
-          total: 6600
-        }],
-        bruto: 8600,
-        desc: 0,
-        aPagar: 8600,
-        costo: 1633.32,
-        ganancia: 6966.68,
-        neto: 8600,
-        pago: "contado",
-        montoEfec: 0,
-        montoTrans: 0,
-        pagadoNum: 8600,
-        saldoAntes: 0,
-        saldoAplicado: 0,
-        saldoDelta: 0,
-        envDev: [],
-        envPrest: [],
-        obs: "Ingresado manualmente el 09/12 — venta real del 01/12 que no había quedado registrada.",
-        transConfirmada: false,
-        _upd: ahora
-      };
-      saveVentas(prev => [...prev, nuevaVenta]);
-      registrarAuditoria("editada", {
-        clienteId: 324,
-        cliente: "Montes de Oca",
-        fechaVenta: fecha,
-        detalleAntes: "(sin registrar)",
-        pagoAntes: "",
-        montoAntes: 0,
-        detalleDespues: "2× Sifón 1.5L, 1× Bidón 20L",
-        pagoDespues: "contado",
-        montoDespues: 8600
-      });
-    }
-    if (nvNuevas.length) {
-      saveNoVisitas(prev => [...(prev || []), ...nvNuevas.map(x => ({
-        clienteId: x.clienteId,
-        dia: diaF,
-        fecha,
-        motivo: x.motivo,
-        _upd: ahora
-      }))]);
-      nvNuevas.forEach(x => {
-        const nombre = (clientes.find(c => c.id === x.clienteId) || {}).nombre || "";
-        registrarAuditoria("editada", {
-          clienteId: x.clienteId,
-          cliente: nombre,
-          fechaVenta: fecha,
-          detalleAntes: "(sin registrar)",
-          pagoAntes: "",
-          montoAntes: 0,
-          detalleDespues: `No visita (${x.motivo}) · ${diaF}`,
-          pagoDespues: "",
-          montoDespues: 0
-        });
-      });
-    }
-    alert("Listo, se cargaron los registros faltantes del 01/12.");
   };
   // Extraído para poder usarse tanto desde la pantalla completa de venta
   // (pantalla "venta") como desde la tarjeta compacta en la lista de
@@ -3716,10 +3481,6 @@ ${descripcion}
     };
     const v = ventas.find(x => x.id === ventaId);
     if (!v) return;
-    if (!v._esMixtoTrans) {
-      const detV = (Array.isArray(v.detalle) ? v.detalle : Object.values(v.detalle || {})).map(d => `${d.cantidad}× ${d.nombre}`).join(", ");
-      if (!confirmarBorrarRegistroViejo(v.fechaKey, `Venta de ${v.cliente || "cliente"} — ${detV || "sin productos"} · ${v.pago || "-"} · ${fmt(v.neto || 0)}`)) return;
-    }
     const eraMixta = (Number(v.montoTrans) || 0) > 0;
     // Calculamos qué se borra y el ajuste de saldo AHORA MISMO, de forma
     // sincrónica — no depende de cuándo React decida correr el actualizador
@@ -3763,12 +3524,6 @@ ${descripcion}
         pago: x.pago || "",
         monto: x.neto || 0
       });
-      // Si esta venta era de un día YA CERRADO, el total de esa planilla no
-      // se toca (pedido del usuario 2026-12-09) — solo queda la aclaración
-      // acá abajo, con el efecto en plata, igual que ya queda en Auditoría.
-      if (x.dia && x.fechaKey) {
-        anotarPosteriorAlCierre(x.dia, x.fechaKey, `Se eliminó una venta de ${x.cliente || "cliente"} (${det || "sin productos"}, ${x.pago || "-"}, ${fmt(x.neto || 0)}) — el total de esta planilla no cambia.`);
-      }
     });
     const ajusteTotal = v.saldoDelta + ajusteSaldoExtra;
     if (deshacerTimerRef.current) clearTimeout(deshacerTimerRef.current);
@@ -4333,8 +4088,6 @@ ${descripcion}
     dias: Object.keys(planillas || {}).filter(k => k.endsWith(`_${fechaActual}`)).map(k => k.slice(0, k.length - fechaActual.length - 1)),
     ventas: ventas,
     clientes: clientes,
-    planillas: planillas,
-    onCongelarSiHaceFalta: congelarSiHaceFalta,
     onVerPlanilla: d => {
       setDiaActual(d);
       setOrigenFecha("general");
@@ -4420,25 +4173,6 @@ ${descripcion}
       }]);
     },
     onQuitarNoVisita: clienteId => {
-      // AUDITORÍA (pedido del usuario 2026-12-09): antes esto se borraba
-      // sin dejar rastro de qué era ni por qué se sacó — si después hacía
-      // falta volver a ponerlo, no había forma de saber qué decía. Ahora
-      // se guarda en Auditoría (Config → "📜 Auditoría de cambios") antes
-      // de borrarlo: cliente, día/fecha y motivo (no quiso / no estaba).
-      const nvQuitada = (noVisitas || []).find(v => v.clienteId === clienteId && v.dia === diaActual && v.fecha === fechaActual);
-      if (nvQuitada) {
-        const cNombre = (clientes.find(c => c.id === clienteId) || {}).nombre || "";
-        if (!confirmarBorrarRegistroViejo(fechaActual, `"${nvQuitada.motivo === "noesta" ? "No estaba" : "No quiso"}" de ${cNombre || "cliente"} · ${diaActual}`)) return;
-        registrarAuditoria("eliminada", {
-          clienteId,
-          cliente: cNombre,
-          fechaVenta: fechaActual,
-          detalleTxt: `No visita (${nvQuitada.motivo || "sin especificar"}) · ${diaActual}`,
-          pago: "",
-          monto: 0
-        });
-        anotarPosteriorAlCierre(diaActual, fechaActual, `Se quitó la marca de "${nvQuitada.motivo === "noesta" ? "no estaba" : "no quiso"}" de ${cNombre || "un cliente"} — el total de esta planilla no cambia.`);
-      }
       registrarTombstoneNoVisita(clienteId, diaActual, fechaActual);
       saveNoVisitas(prev => (prev || []).filter(v => !(v.clienteId === clienteId && v.dia === diaActual && v.fecha === fechaActual)));
     },
@@ -4639,25 +4373,6 @@ ${descripcion}
       }]);
     },
     onQuitarNoVisita: clienteId => {
-      // AUDITORÍA (pedido del usuario 2026-12-09): antes esto se borraba
-      // sin dejar rastro de qué era ni por qué se sacó — si después hacía
-      // falta volver a ponerlo, no había forma de saber qué decía. Ahora
-      // se guarda en Auditoría (Config → "📜 Auditoría de cambios") antes
-      // de borrarlo: cliente, día/fecha y motivo (no quiso / no estaba).
-      const nvQuitada = (noVisitas || []).find(v => v.clienteId === clienteId && v.dia === diaActual && v.fecha === fechaActual);
-      if (nvQuitada) {
-        const cNombre = (clientes.find(c => c.id === clienteId) || {}).nombre || "";
-        if (!confirmarBorrarRegistroViejo(fechaActual, `"${nvQuitada.motivo === "noesta" ? "No estaba" : "No quiso"}" de ${cNombre || "cliente"} · ${diaActual}`)) return;
-        registrarAuditoria("eliminada", {
-          clienteId,
-          cliente: cNombre,
-          fechaVenta: fechaActual,
-          detalleTxt: `No visita (${nvQuitada.motivo || "sin especificar"}) · ${diaActual}`,
-          pago: "",
-          monto: 0
-        });
-        anotarPosteriorAlCierre(diaActual, fechaActual, `Se quitó la marca de "${nvQuitada.motivo === "noesta" ? "no estaba" : "no quiso"}" de ${cNombre || "un cliente"} — el total de esta planilla no cambia.`);
-      }
       registrarTombstoneNoVisita(clienteId, diaActual, fechaActual);
       saveNoVisitas(prev => (prev || []).filter(v => !(v.clienteId === clienteId && v.dia === diaActual && v.fecha === fechaActual)));
     },
@@ -4728,24 +4443,6 @@ ${descripcion}
       irA(pantallaOrigenDetalle());
     },
     onEliminarNoVisita: (nvDia, nvFecha) => {
-      // AUDITORÍA (pedido del usuario 2026-12-09, tras borrarse sin querer
-      // 5 marcas de "no quiso/no estaba" del 1/12 desde este mismo botón,
-      // sin dejar ningún rastro de qué decían): antes de borrar, guardar en
-      // Auditoría (Config → "📜 Auditoría de cambios") el cliente, día,
-      // fecha y motivo — mismo criterio ya usado en onQuitarNoVisita.
-      const nvAEliminar = (noVisitas || []).find(v => v.clienteId === cliente.id && v.dia === nvDia && v.fecha === nvFecha);
-      if (nvAEliminar) {
-        if (!confirmarBorrarRegistroViejo(nvFecha, `"${nvAEliminar.motivo === "noesta" ? "No estaba" : "No quiso"}" de ${cliente.nombre || "cliente"} · ${nvDia}`)) return;
-        registrarAuditoria("eliminada", {
-          clienteId: cliente.id,
-          cliente: cliente.nombre || "",
-          fechaVenta: nvFecha,
-          detalleTxt: `No visita (${nvAEliminar.motivo || "sin especificar"}) · ${nvDia}`,
-          pago: "",
-          monto: 0
-        });
-        anotarPosteriorAlCierre(nvDia, nvFecha, `Se quitó la marca de "${nvAEliminar.motivo === "noesta" ? "no estaba" : "no quiso"}" de ${cliente.nombre || "un cliente"} — el total de esta planilla no cambia.`);
-      }
       registrarTombstoneNoVisita(cliente.id, nvDia, nvFecha);
       saveNoVisitas(prev => (prev || []).filter(v => !(v.clienteId === cliente.id && v.dia === nvDia && v.fecha === nvFecha)));
     },
@@ -5504,9 +5201,7 @@ ${descripcion}
     },
     tabInicial: tabConfig,
     noVisitas: noVisitas,
-    onDiagnostico: () => irA("diagnostico"),
-    onCorregirDiasMezclados: corregirDiasMezclados,
-    onCargarFaltantes20261201: cargarFaltantes20261201
+    onDiagnostico: () => irA("diagnostico")
   }), pantalla === "diagnostico" && /*#__PURE__*/React.createElement(Diagnostico, {
     onVolver: () => irA("config")
   }), deshacerVenta && /*#__PURE__*/React.createElement("div", {
