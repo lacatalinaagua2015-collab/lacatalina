@@ -2407,6 +2407,20 @@ function App() {
   const anotarPosteriorAlCierre = (dia, fecha, texto) => {
     savePlanillasCloud(prev => notaPosteriorAlCierre(prev, dia, fecha, texto));
   };
+  // Pedido del usuario (2026-12-09, tras borrarse sin querer varias marcas
+  // y una venta vieja mientras revisaba historiales): borrar un registro
+  // de HOY sigue igual (un solo "¿Eliminar?"), pero borrar uno de un día
+  // que ya pasó pide una segunda confirmación aparte, más específica,
+  // porque no suele tener sentido borrar algo viejo y antes no había forma
+  // de frenarlo por las dudas.
+  const confirmarBorrarRegistroViejo = (fechaRegistro, descripcion) => {
+    const hoyFechaKey = new Date().toLocaleDateString("en-CA");
+    if (!fechaRegistro || fechaRegistro >= hoyFechaKey) return true;
+    return window.confirm(`Esto es un registro VIEJO (${fechaRegistro}), no de hoy:
+${descripcion}
+
+¿Seguro que corresponde eliminarlo? Una vez borrado no se puede deshacer — solo queda una nota en Auditoría.`);
+  };
   const saveStock = v => {
     setStock(prev => {
       const next = typeof v === "function" ? v(prev) : v;
@@ -3702,6 +3716,10 @@ function App() {
     };
     const v = ventas.find(x => x.id === ventaId);
     if (!v) return;
+    if (!v._esMixtoTrans) {
+      const detV = (Array.isArray(v.detalle) ? v.detalle : Object.values(v.detalle || {})).map(d => `${d.cantidad}× ${d.nombre}`).join(", ");
+      if (!confirmarBorrarRegistroViejo(v.fechaKey, `Venta de ${v.cliente || "cliente"} — ${detV || "sin productos"} · ${v.pago || "-"} · ${fmt(v.neto || 0)}`)) return;
+    }
     const eraMixta = (Number(v.montoTrans) || 0) > 0;
     // Calculamos qué se borra y el ajuste de saldo AHORA MISMO, de forma
     // sincrónica — no depende de cuándo React decida correr el actualizador
@@ -4410,6 +4428,7 @@ function App() {
       const nvQuitada = (noVisitas || []).find(v => v.clienteId === clienteId && v.dia === diaActual && v.fecha === fechaActual);
       if (nvQuitada) {
         const cNombre = (clientes.find(c => c.id === clienteId) || {}).nombre || "";
+        if (!confirmarBorrarRegistroViejo(fechaActual, `"${nvQuitada.motivo === "noesta" ? "No estaba" : "No quiso"}" de ${cNombre || "cliente"} · ${diaActual}`)) return;
         registrarAuditoria("eliminada", {
           clienteId,
           cliente: cNombre,
@@ -4628,6 +4647,7 @@ function App() {
       const nvQuitada = (noVisitas || []).find(v => v.clienteId === clienteId && v.dia === diaActual && v.fecha === fechaActual);
       if (nvQuitada) {
         const cNombre = (clientes.find(c => c.id === clienteId) || {}).nombre || "";
+        if (!confirmarBorrarRegistroViejo(fechaActual, `"${nvQuitada.motivo === "noesta" ? "No estaba" : "No quiso"}" de ${cNombre || "cliente"} · ${diaActual}`)) return;
         registrarAuditoria("eliminada", {
           clienteId,
           cliente: cNombre,
@@ -4715,6 +4735,7 @@ function App() {
       // fecha y motivo — mismo criterio ya usado en onQuitarNoVisita.
       const nvAEliminar = (noVisitas || []).find(v => v.clienteId === cliente.id && v.dia === nvDia && v.fecha === nvFecha);
       if (nvAEliminar) {
+        if (!confirmarBorrarRegistroViejo(nvFecha, `"${nvAEliminar.motivo === "noesta" ? "No estaba" : "No quiso"}" de ${cliente.nombre || "cliente"} · ${nvDia}`)) return;
         registrarAuditoria("eliminada", {
           clienteId: cliente.id,
           cliente: cliente.nombre || "",
