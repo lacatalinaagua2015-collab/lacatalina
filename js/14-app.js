@@ -4554,6 +4554,22 @@ function App() {
       irA(pantallaOrigenDetalle());
     },
     onEliminarNoVisita: (nvDia, nvFecha) => {
+      // AUDITORÍA (pedido del usuario 2026-12-09, tras borrarse sin querer
+      // 5 marcas de "no quiso/no estaba" del 1/12 desde este mismo botón,
+      // sin dejar ningún rastro de qué decían): antes de borrar, guardar en
+      // Auditoría (Config → "📜 Auditoría de cambios") el cliente, día,
+      // fecha y motivo — mismo criterio ya usado en onQuitarNoVisita.
+      const nvAEliminar = (noVisitas || []).find(v => v.clienteId === cliente.id && v.dia === nvDia && v.fecha === nvFecha);
+      if (nvAEliminar) {
+        registrarAuditoria("eliminada", {
+          clienteId: cliente.id,
+          cliente: cliente.nombre || "",
+          fechaVenta: nvFecha,
+          detalleTxt: `No visita (${nvAEliminar.motivo || "sin especificar"}) · ${nvDia}`,
+          pago: "",
+          monto: 0
+        });
+      }
       registrarTombstoneNoVisita(cliente.id, nvDia, nvFecha);
       saveNoVisitas(prev => (prev || []).filter(v => !(v.clienteId === cliente.id && v.dia === nvDia && v.fecha === nvFecha)));
     },
