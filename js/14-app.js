@@ -4250,9 +4250,18 @@ function App() {
     clientesArrastrados: [],
     dia: diaActual,
     fecha: fechaActual,
-    ventas: ventas.filter(v => v.fechaKey === fechaActual && v.dia === diaActual),
+    // Pedido de Guillermo (2026-12-09): un cliente de este día que se
+    // atendió hoy en un reparto combinado con otro día (ej. hoy se hizo
+    // Martes y Miércoles juntos) queda con venta/marca fechada hoy pero
+    // etiquetada dia:"Miércoles" (el día en que se hizo la entrega, no el
+    // día propio del cliente) -- si acá se exigiera v.dia===diaActual para
+    // "Martes", ese cliente seguía apareciendo como pendiente en SU propia
+    // lista aunque ya se le haya entregado. Se filtra solo por fecha (igual
+    // que en el Menú), nunca por v.dia -- los clientes de esta lista ya
+    // están acotados a los de este día más arriba (clientes: dia===diaActual).
+    ventas: ventas.filter(v => v.fechaKey === fechaActual),
     todasVentas: ventas,
-    noVisitas: (noVisitas || []).filter(v => v.dia === diaActual && v.fecha === fechaActual),
+    noVisitas: (noVisitas || []).filter(v => v.fecha === fechaActual),
     productos: productos,
     onGuardarVenta: (clienteIdVenta, ...args) => registrarVenta(clienteIdVenta, ...args),
     onNoQuiereConEnvases: registrarNoQuiereConEnvases,
