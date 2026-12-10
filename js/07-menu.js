@@ -784,7 +784,7 @@ function MenuDias({
         // de flexbox solo iguala alturas DENTRO de la misma fila, no entre
         // la fila de 3 y la fila de 2 de abajo. Con altura fija los 5
         // recuadros miden exactamente lo mismo, tengan o no el badge.
-        height: 132,
+        height: 144,
         padding: "14px 8px",
         paddingLeft: esCubo ? 7 : 8,
         display: "flex",
@@ -808,14 +808,18 @@ function MenuDias({
       style: { fontSize: 15, fontWeight: 800, color: "var(--color-text-primary)" }
     }, d), zona ? React.createElement("div", {
       style: {
-        fontSize: 10,
+        fontSize: 9.5,
+        lineHeight: 1.25,
         color: "var(--color-text-tertiary)",
         marginTop: 4,
         borderBottom: "1px dotted var(--color-text-tertiary)",
         maxWidth: "100%",
         overflow: "hidden",
         textOverflow: "ellipsis",
-        whiteSpace: "nowrap"
+        whiteSpace: "normal",
+        display: "-webkit-box",
+        WebkitLineClamp: 2,
+        WebkitBoxOrient: "vertical"
       },
       onClick: e => {
         e.stopPropagation();
