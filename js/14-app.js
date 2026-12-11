@@ -4082,6 +4082,7 @@ function App() {
     dispMovs: dispMovs.filter(m => m.fechaKey === fechaActual),
     clientes: clientes,
     planilla: planillas[`${diaActual}_${fechaActual}`] || planillaDiaVacia(),
+    planillasPorDiaFecha: planillas,
     productos: productos,
     stock: stockNorm,
     setStock: setStock,
