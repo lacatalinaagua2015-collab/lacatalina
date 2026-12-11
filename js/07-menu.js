@@ -4197,7 +4197,7 @@ function PlanillaDelDia({
         fontWeight: 500,
         color: "var(--color-text-info)"
       }
-    }, fmt((v.pagadoNum != null ? v.pagadoNum : v.neto) || 0)));
+    }, fmt(v.pago === "fiado" ? (v.neto || 0) : (v.pagadoNum != null ? v.pagadoNum : v.neto) || 0)));
   }), extraEfectivo > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
