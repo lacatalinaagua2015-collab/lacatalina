@@ -3955,7 +3955,20 @@ function App() {
     },
     onIrClientesDia: d => {
       setDiaActual(d);
-      const yaIniciado = fechaActual && planillas[`${d}_${fechaActual}`]?.iniciado;
+      // Bug reportado 2026-12-10 (Jarvis por voz: "andá a los clientes de
+      // hoy"): esto usaba fechaActual tal cual estaba guardada del uso
+      // anterior, sin chequear que siguiera siendo una fecha válida para
+      // HOY -- si quedó una fecha vieja guardada (de ayer o de otro día) y
+      // justo ese día+fecha vieja tenía una planilla "iniciado", se entraba
+      // derecho a esa fecha vieja y toda venta nueva se registraba ahí, no
+      // hoy. Si el día pedido es el día real de HOY, se fuerza la fecha de
+      // hoy antes de decidir a dónde entrar.
+      const NOMBRES_DIA_ICD = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+      const hoyKeyICD = new Date().toLocaleDateString("en-CA");
+      const esHoyICD = NOMBRES_DIA_ICD[new Date().getDay()] === d;
+      const fechaParaUsar = esHoyICD && fechaActual !== hoyKeyICD ? hoyKeyICD : fechaActual;
+      if (fechaParaUsar !== fechaActual) setFechaActual(fechaParaUsar);
+      const yaIniciado = fechaParaUsar && planillas[`${d}_${fechaParaUsar}`]?.iniciado;
       setOrigenClientes(yaIniciado ? "menu" : null);
       irA(yaIniciado ? "clientes" : "selectorFechaClientes");
     },
