@@ -648,6 +648,55 @@ function GananciaNetaScreen({ ventas, clientes, costosVehiculo, casaUbicacion, z
     })()
   );
 
+  // ── Vista "📜 Histórico": compara ventas/ganancia por año completo,
+  //    incluyendo los años de ANTES de usar la app (2023-2025, números fijos
+  //    de HISTORICO_PRE_APP) junto con los años que sí están acá adentro
+  //    (2026 en adelante, calculados de ventasConArchivo). Pedido de
+  //    Guillermo, 12/12/2026. ───────────────────────────────────────────
+  const filasHistorico = (() => {
+    const porAnioApp = {};
+    (ventasConArchivo || []).forEach(v => {
+      if (!v.fechaKey) return;
+      const anio = Number(v.fechaKey.slice(0, 4));
+      if (!anio) return;
+      if (!porAnioApp[anio]) porAnioApp[anio] = { ventas: 0, ganancia: 0 };
+      porAnioApp[anio].ventas += Number(v.neto) || 0;
+      porAnioApp[anio].ganancia += Number(v.ganancia) || 0;
+    });
+    const anios = new Set([...Object.keys(HISTORICO_PRE_APP).map(Number), ...Object.keys(porAnioApp).map(Number)]);
+    return [...anios].sort((a, b) => a - b).map(anio => {
+      const previo = HISTORICO_PRE_APP[anio];
+      const app = porAnioApp[anio];
+      return {
+        anio,
+        esApp: !!app,
+        ventas: previo ? previo.ingresos : app.ventas,
+        resultado: previo ? previo.ingresos - previo.egresos : app.ganancia,
+      };
+    });
+  })();
+
+  const vistaHistorico = () => /*#__PURE__*/React.createElement(React.Fragment, null,
+    filasHistorico.length === 0 && /*#__PURE__*/React.createElement("div", {
+      style: { padding: 30, textAlign: "center", color: "var(--color-text-tertiary)", fontSize: 13 }
+    }, "No hay datos históricos todavía."),
+    filasHistorico.length > 0 && /*#__PURE__*/React.createElement("div", { style: { ...s.card, marginTop: 10 } },
+      /*#__PURE__*/React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: 12.5 } },
+        /*#__PURE__*/React.createElement("tr", null,
+          /*#__PURE__*/React.createElement("th", { style: { textAlign: "left", color: "var(--color-text-tertiary)", fontSize: 10.5, paddingBottom: 6 } }, "Año"),
+          /*#__PURE__*/React.createElement("th", { style: { textAlign: "right", color: "var(--color-text-tertiary)", fontSize: 10.5, paddingBottom: 6 } }, "Ventas"),
+          /*#__PURE__*/React.createElement("th", { style: { textAlign: "right", color: "var(--color-text-tertiary)", fontSize: 10.5, paddingBottom: 6 } }, "Ganancia")),
+        filasHistorico.map(f => /*#__PURE__*/React.createElement("tr", { key: f.anio },
+          /*#__PURE__*/React.createElement("td", { style: { padding: "6px 4px", borderBottom: "1px solid var(--color-border-tertiary)", color: "var(--color-text-primary)", fontWeight: 600 } }, f.anio, !f.esApp && /*#__PURE__*/React.createElement("span", { style: { fontSize: 9.5, color: "var(--color-text-tertiary)", fontWeight: 400 } }, " (Excel)")),
+          /*#__PURE__*/React.createElement("td", { style: { padding: "6px 4px", borderBottom: "1px solid var(--color-border-tertiary)", textAlign: "right", color: "var(--color-text-primary)" } }, fmt(f.ventas)),
+          /*#__PURE__*/React.createElement("td", { style: { padding: "6px 4px", borderBottom: "1px solid var(--color-border-tertiary)", textAlign: "right", color: f.resultado >= 0 ? "#4dd9a0" : "#E24B4A" } }, fmt(f.resultado))))
+      )
+    ),
+    /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: "var(--color-text-tertiary)", padding: "10px 14px", lineHeight: 1.5 } },
+      "Pesos nominales de cada año, sin ajustar por inflación -- no son directamente comparables entre sí tal cual. Los años marcados \"(Excel)\" son de tus planillas de antes de usar la app (caja general: ingresos y egresos, no sólo ventas de bidones); los demás son ventas reales calculadas acá adentro. Para una comparación justa (ajustada a pesos de hoy), pedímela."
+    )
+  );
+
   const vistaZona = () => /*#__PURE__*/React.createElement(React.Fragment, null,
     mesNavZona, tabs,
     filasZona.length === 0 && /*#__PURE__*/React.createElement("div", { style: { padding: 30, textAlign: "center", color: "var(--color-text-tertiary)", fontSize: 13 } }, "No hay zonas con ventas registradas ese mes."),
@@ -986,6 +1035,6 @@ function GananciaNetaScreen({ ventas, clientes, costosVehiculo, casaUbicacion, z
       /*#__PURE__*/React.createElement("div", { style: s.headerTitle }, "📊 Ganancia neta"),
       /*#__PURE__*/React.createElement("button", { style: { ...s.btn, fontSize: 16, padding: "4px 8px" }, title: "Configurar costos de la camioneta", onClick: onConfigurar }, "⚙️")
     ),
-    vista === "dia" ? vistaDia() : vista === "mes" ? vistaMes() : vista === "anio" ? vistaAnio() : vista === "zona" ? vistaZona() : vistaObjetivo()
+    vista === "dia" ? vistaDia() : vista === "mes" ? vistaMes() : vista === "anio" ? vistaAnio() : vista === "zona" ? vistaZona() : vista === "historico" ? vistaHistorico() : vistaObjetivo()
   );
 }
