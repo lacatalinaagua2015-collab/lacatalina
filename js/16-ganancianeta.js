@@ -9,6 +9,24 @@
 //     ver con este cálculo.
 // ════════════════════════════════════════════════════════════════════
 
+// ── Histórico anual de referencia, de ANTES de usar esta app (2023-2025):
+//    sacado a mano de las planillas Excel de control diario que Guillermo
+//    llevaba antes ("reparto 23", "reparto 2024", "control 25"). Pedido de
+//    Guillermo, 12/12/2026: "historial de referencia" para comparar contra
+//    los años que sí están en la app. Son NÚMEROS FIJOS (no se recalculan
+//    solos): "Ingresos"/"Egresos" son la caja general de esas planillas
+//    (no sólo ventas de bidones -- puede haber algún ingreso suelto
+//    mezclado), a diferencia de los años con app, que sí son ventas reales
+//    (ver filasHistorico más abajo). Son pesos NOMINALES de cada año, sin
+//    ajustar por inflación -- compararlos tal cual entre años engaña
+//    (2023-2025 tuvieron inflación altísima). Para una comparación real
+//    hay que pedírsela a Claude, que ajusta con el IPC del momento.
+const HISTORICO_PRE_APP = {
+  2023: { ingresos: 7211764, egresos: 7151974 },
+  2024: { ingresos: 24058190, egresos: 24041211 },
+  2025: { ingresos: 22833883, egresos: 22337352 },
+};
+
 // ── Distancia entre dos puntos (fórmula de Haversine, en km) ──────────
 function haversineKm(lat1, lng1, lat2, lng2) {
   if (lat1 == null || lng1 == null || lat2 == null || lng2 == null) return 0;
@@ -336,7 +354,8 @@ function GananciaNetaScreen({ ventas, clientes, costosVehiculo, casaUbicacion, z
     tabBtn("mes", "📊 Mes", abrirCompararMes),
     tabBtn("anio", "📆 Año", () => { setAnioSel(Number(diaSel.slice(0, 4))); setVista("anio"); }),
     tabBtn("zona", "🗺 Zona", () => { setMesZona(diaSel.slice(0, 7)); setVista("zona"); }),
-    tabBtn("objetivo", "🎯 Objetivo", null)
+    tabBtn("objetivo", "🎯 Objetivo", null),
+    tabBtn("historico", "📜 Histórico", null)
   );
 
   const chipsDiaSemana = /*#__PURE__*/React.createElement("div", {
