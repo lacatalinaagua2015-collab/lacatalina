@@ -5066,6 +5066,14 @@ function AtajoPlanillaSemana({
   onSeleccionar,
   onVolver
 }) {
+  // Pedido 13/12/2026: opción "Cobros fuera de su día" dentro de Planillas.
+  const [verCobrosFuera, setVerCobrosFuera] = useState(false);
+  if (verCobrosFuera) return /*#__PURE__*/React.createElement(CobrosFueraDelDia, {
+    planillas: planillas,
+    ventas: ventas,
+    clientes: clientes,
+    onVolver: () => setVerCobrosFuera(false)
+  });
   const DIAS_NOMBRE = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
   const dias5 = [];
   const hoy0 = new Date();
@@ -5295,75 +5303,180 @@ function AtajoPlanillaSemana({
         color: "var(--color-text-tertiary)"
       }
     }, "→")));
-  })), /*#__PURE__*/React.createElement(CobrosSinPlanilla, {
+  })), /*#__PURE__*/React.createElement(BotonCobrosFueraDelDia, {
     planillas: planillas,
-    ventas: ventas
+    ventas: ventas,
+    onAbrir: () => setVerCobrosFuera(true)
   }));
 }
-// ── "Planilla virtual" de los días SIN reparto (13/12/2026) ────────────────
-// Pedido de Guillermo: lo que un cliente paga otro día (casi siempre por
-// transferencia) tiene que quedar registrado como cobro de ESE día puntual,
-// el día que pagó. Si ese día hubo reparto, ya aparece en su planilla (como
-// cobro "de otro día"). Si no hubo (fin de semana, día sin ruta), no había
-// ninguna planilla donde verlo: esta tarjeta lo muestra agrupado por fecha,
-// últimos 14 días. Solo lectura, no guarda nada.
-function CobrosSinPlanilla({
-  planillas,
-  ventas
-}) {
-  const [abierta, setAbierta] = useState(null);
-  const DIAS_NOMBRE = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+// ── "Cobros fuera de su día" (pedido de Guillermo, 13/12/2026) ─────────────
+// Opción dentro de Planillas: los pagos de deudas que NO se cargaron durante
+// el reparto (casi siempre transferencias), cargados el día que el cliente
+// pagó de verdad (desde la ficha del cliente o Fiados pendientes). Se agrupan
+// por la fecha en que te pagaron, haya habido reparto ese día o no. En los
+// días sin reparto también se suman las ventas sueltas cobradas, porque no
+// tienen otra planilla donde verse. Solo lectura, no guarda nada.
+const COBROS_FUERA_DIAS = 30;
+function calcCobrosFueraDelDia(planillas, ventas, clientes) {
   const desde = new Date();
   desde.setHours(0, 0, 0, 0);
-  desde.setDate(desde.getDate() - 13);
+  desde.setDate(desde.getDate() - (COBROS_FUERA_DIAS - 1));
   const desdeKey = desde.toLocaleDateString("en-CA");
   const fechasConPlanilla = new Set(Object.keys(planillas || {}).filter(k => planillas[k] && planillas[k].iniciado).map(k => k.slice(k.indexOf("_") + 1)));
+  const diaDeCliente = {};
+  (clientes || []).forEach(c => {
+    if (c && c.id != null) diaDeCliente[c.id] = c.dia;
+  });
   const montoV = v => (v.pagadoNum != null ? v.pagadoNum : v.neto) || 0;
   const porFecha = {};
+  let ef = 0,
+    tr = 0,
+    cant = 0;
   (ventas || []).forEach(v => {
-    if (!v || !v.fechaKey || v.fechaKey < desdeKey || fechasConPlanilla.has(v.fechaKey)) return;
+    if (!v || !v.fechaKey || v.fechaKey < desdeKey) return;
     if (v._esAjuste || v._esAjusteEnvases || v._esCambio || v._esMixtoTrans || v.pago === "fiado") return;
+    const conReparto = fechasConPlanilla.has(v.fechaKey);
+    if (!v._esCobro && conReparto) return;
     const esMixto = v.pago === "contado" && (Number(v.montoTrans) || 0) > 0;
-    const ef = v.pago === "contado" ? esMixto ? Number(v.montoEfec) || 0 : montoV(v) : 0;
-    const tr = v.pago === "transferencia" ? montoV(v) : esMixto ? Number(v.montoTrans) || 0 : 0;
-    if (ef + tr <= 0) return;
+    const e = v.pago === "contado" ? esMixto ? Number(v.montoEfec) || 0 : montoV(v) : 0;
+    const t = v.pago === "transferencia" ? montoV(v) : esMixto ? Number(v.montoTrans) || 0 : 0;
+    if (e + t <= 0) return;
     const f = porFecha[v.fechaKey] || (porFecha[v.fechaKey] = {
       ef: 0,
       tr: 0,
+      conReparto,
       items: []
     });
-    f.ef += ef;
-    f.tr += tr;
+    f.ef += e;
+    f.tr += t;
+    ef += e;
+    tr += t;
+    cant++;
     f.items.push({
       id: v.id,
       cliente: v.cliente || "Cliente",
-      ef,
-      tr,
+      diaCliente: v.dia || diaDeCliente[v.clienteId] || "",
+      ef: e,
+      tr: t,
       pendiente: v.pago === "transferencia" && !v.transConfirmada,
       esCobro: !!v._esCobro
     });
   });
   const fechas = Object.keys(porFecha).sort((a, b) => b.localeCompare(a));
-  if (fechas.length === 0) return null;
+  return {
+    porFecha,
+    fechas,
+    ef,
+    tr,
+    cant
+  };
+}
+
+// Botón al pie de "Planilla · Últimos días" que abre la vista.
+function BotonCobrosFueraDelDia({
+  planillas,
+  ventas,
+  onAbrir
+}) {
+  const r = calcCobrosFueraDelDia(planillas, ventas, null);
   return /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "4px 16px 16px"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 13,
+      ...s.card,
+      margin: 0,
+      padding: "12px 14px",
+      cursor: "pointer",
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: 8
+    },
+    onClick: onAbrir
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 14,
       fontWeight: 600,
-      color: "var(--color-text-primary)",
-      margin: "6px 0 2px"
+      color: "var(--color-text-primary)"
     }
-  }, "💸 Cobros de días sin reparto"), /*#__PURE__*/React.createElement("div", {
+  }, "💸 Cobros fuera de su día"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      color: "var(--color-text-secondary)"
+    }
+  }, r.cant > 0 ? `${r.cant} ${r.cant === 1 ? "cobro" : "cobros"} en los últimos ${COBROS_FUERA_DIAS} días` : `Ninguno en los últimos ${COBROS_FUERA_DIAS} días`)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 15,
+      fontWeight: 700,
+      color: r.cant > 0 ? "var(--color-text-success)" : "var(--color-text-tertiary)",
+      whiteSpace: "nowrap"
+    }
+  }, r.cant > 0 ? fmt(r.ef + r.tr) : "", " →")));
+}
+
+// Pantalla con los cobros agrupados por el día en que te pagaron.
+function CobrosFueraDelDia({
+  planillas,
+  ventas,
+  clientes,
+  onVolver
+}) {
+  const r = calcCobrosFueraDelDia(planillas, ventas, clientes);
+  const [abierta, setAbierta] = useState(r.fechas[0] || null);
+  const DIAS_NOMBRE = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+  const celda = (lbl, val, color) => /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "var(--color-text-secondary)",
-      marginBottom: 8
+      color: "var(--color-text-secondary)"
     }
-  }, "Quedan anotados el día que te pagaron."), fechas.map(fk => {
-    const f = porFecha[fk];
+  }, lbl), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 15,
+      fontWeight: 700,
+      color
+    }
+  }, fmt(val)));
+  return /*#__PURE__*/React.createElement("div", {
+    style: s.screen
+  }, /*#__PURE__*/React.createElement(HeaderApp, {
+    titulo: "💸 Cobros fuera de su día",
+    onVolver: onVolver
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "0 16px 4px",
+      fontSize: 12,
+      color: "var(--color-text-secondary)"
+    }
+  }, "Pagos de deudas cargados fuera del reparto. Quedan anotados el día que te pagaron."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "8px 16px"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      ...s.card,
+      margin: "0 0 10px",
+      padding: "10px 8px",
+      display: "flex",
+      gap: 4
+    }
+  }, celda("Efectivo", r.ef, "var(--color-text-primary)"), celda("Transf.", r.tr, "var(--color-text-primary)"), celda(`Total ${COBROS_FUERA_DIAS} días`, r.ef + r.tr, "var(--color-text-success)")), r.fechas.length === 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      ...s.card,
+      margin: 0,
+      padding: "14px",
+      fontSize: 13,
+      color: "var(--color-text-secondary)",
+      textAlign: "center"
+    }
+  }, "No hay cobros fuera de su día en los últimos ", COBROS_FUERA_DIAS, " días."), r.fechas.map(fk => {
+    const f = r.porFecha[fk];
     const d = new Date(fk + "T12:00:00");
     const titulo = `${DIAS_NOMBRE[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`;
     const ab = abierta === fk;
@@ -5389,7 +5502,13 @@ function CobrosSinPlanilla({
         fontWeight: 600,
         color: "var(--color-text-primary)"
       }
-    }, titulo), /*#__PURE__*/React.createElement("div", {
+    }, titulo, /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 11,
+        fontWeight: 400,
+        color: "var(--color-text-tertiary)"
+      }
+    }, f.conReparto ? " · con reparto" : " · sin reparto")), /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 12,
         color: "var(--color-text-secondary)"
@@ -5398,7 +5517,8 @@ function CobrosSinPlanilla({
       style: {
         fontSize: 15,
         fontWeight: 700,
-        color: "var(--color-text-success)"
+        color: "var(--color-text-success)",
+        whiteSpace: "nowrap"
       }
     }, fmt(f.ef + f.tr), " ", ab ? "▴" : "▾")), ab && f.items.map(it => /*#__PURE__*/React.createElement("div", {
       key: it.id,
@@ -5412,11 +5532,16 @@ function CobrosSinPlanilla({
         fontSize: 13,
         color: "var(--color-text-primary)"
       }
-    }, /*#__PURE__*/React.createElement("span", null, it.cliente, it.esCobro ? " · deuda" : ""), /*#__PURE__*/React.createElement("span", {
+    }, /*#__PURE__*/React.createElement("span", null, it.cliente, /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 11,
+        color: "var(--color-text-secondary)"
+      }
+    }, it.diaCliente ? ` · de ${it.diaCliente}` : "", it.esCobro ? " · deuda" : " · venta")), /*#__PURE__*/React.createElement("span", {
       style: {
         whiteSpace: "nowrap",
         color: it.pendiente ? "var(--color-text-warning)" : "var(--color-text-primary)"
       }
     }, it.ef > 0 ? `💵 ${fmt(it.ef)}` : "", it.ef > 0 && it.tr > 0 ? " + " : "", it.tr > 0 ? `📲 ${fmt(it.tr)}${it.pendiente ? " (sin confirmar)" : ""}` : ""))));
-  }));
+  })));
 }
