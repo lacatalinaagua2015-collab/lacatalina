@@ -939,17 +939,98 @@ function App() {
       localStorage.setItem(EC_COLA_KEY, JSON.stringify(c));
     } catch {}
   };
+  // ── COBROS FUERA DE LA RUTA → EMMA CONTROL (13/12/2026) ──────────────────
+  // Pedido de Guillermo: los cobros de deuda que se cargan desde la ficha del
+  // cliente o desde Fiados pendientes (casi siempre transferencias que llegan
+  // otro día) no llegaban a Emma Control si ese día no se guardaba una
+  // planilla después de cargarlos (domingo, día sin reparto, o ya importado).
+  // Ahora esos cobros quedan marcados con `_ecAparte` y cada uno se manda solo,
+  // como un ingreso propio con la fecha en que se cobró. La planilla los sigue
+  // MOSTRANDO igual que siempre, pero los descuenta de lo que manda a Emma
+  // Control (enviarIngresosAControl, 07-menu.js), así no se cuentan dos veces.
+  // Una transferencia se manda recién cuando está confirmada (llegó la plata).
+  // Los cobros viejos (sin `_ecAparte`) no se tocan.
+  const EC_COBROS_COLA_KEY = "lc_ec_cobros_cola_v1";
+  const EC_COBROS_ENVIADOS_KEY = "lc_ec_cobros_enviados_v1";
+  const leerJSONLocal = (k, def) => {
+    try {
+      const v = JSON.parse(localStorage.getItem(k) || "null");
+      return v == null ? def : v;
+    } catch {
+      return def;
+    }
+  };
+  const procesarColaCobrosEC = async token => {
+    if (!token || !window.enviarCobroAEmmaControl) return;
+    // Un solo envío a la vez (al abrir la app se disparan dos juntos).
+    if (window._lcCobrosECEnCurso) return;
+    const cola = leerJSONLocal(EC_COBROS_COLA_KEY, []);
+    if (!Array.isArray(cola) || cola.length === 0) return;
+    window._lcCobrosECEnCurso = true;
+    try {
+      await enviarColaCobrosEC(token, cola);
+    } finally {
+      window._lcCobrosECEnCurso = false;
+    }
+  };
+  const enviarColaCobrosEC = async (token, cola) => {
+    const quedan = [];
+    const enviados = leerJSONLocal(EC_COBROS_ENVIADOS_KEY, {});
+    for (const item of cola) {
+      let ok = false;
+      try {
+        ok = await window.enviarCobroAEmmaControl(token, item);
+      } catch {
+        ok = false;
+      }
+      if (ok) {
+        // Lo que quedó en Emma Control para este cobro ("" = nada / borrado).
+        enviados[String(item.id)] = {
+          firma: item.borrar ? "" : item.firma,
+          ts: Date.now()
+        };
+      } else quedan.push(item);
+    }
+    quedan.forEach(it => {
+      it.intentos = (Number(it.intentos) || 0) + 1;
+    });
+    // Podar marcas de más de 6 meses para que la lista no crezca sin fin.
+    const SEIS_MESES = 183 * 24 * 60 * 60 * 1000;
+    Object.keys(enviados).forEach(k => {
+      if (Date.now() - (Number(enviados[k] && enviados[k].ts) || 0) > SEIS_MESES) delete enviados[k];
+    });
+    // Releer la cola: mientras se enviaba pudo entrar un cobro nuevo o cambiar
+    // uno. Se sacan solo las entradas que se mandaron tal cual estaban.
+    const okFirma = {};
+    cola.forEach(it => {
+      if (!quedan.includes(it)) okFirma[String(it.id)] = it.firma + (it.borrar ? "|B" : "");
+    });
+    const reintentos = {};
+    quedan.forEach(it => {
+      reintentos[String(it.id)] = it;
+    });
+    const colaAhora = leerJSONLocal(EC_COBROS_COLA_KEY, []);
+    const colaFinal = (Array.isArray(colaAhora) ? colaAhora : []).filter(it => okFirma[String(it.id)] !== it.firma + (it.borrar ? "|B" : "")).map(it => reintentos[String(it.id)] && reintentos[String(it.id)].firma === it.firma ? reintentos[String(it.id)] : it);
+    try {
+      localStorage.setItem(EC_COBROS_ENVIADOS_KEY, JSON.stringify(enviados));
+      localStorage.setItem(EC_COBROS_COLA_KEY, JSON.stringify(colaFinal));
+    } catch {}
+    if (cola.length > quedan.length) console.log(`✅ Emma Control: ${cola.length - quedan.length} cobro(s) enviado(s)`);
+  };
   // Procesa lo pendiente. Cada entrada sale de la cola SOLO si el envío confirmó.
   const procesarColaEC = React.useCallback(async () => {
     const token = localStorage.getItem("lc_ec_token") || "";
     if (!token || !window.enviarAEmmaControl || !navigator.onLine) return;
     const cola = leerColaEC();
-    if (cola.length === 0) return;
+    if (cola.length === 0) {
+      await procesarColaCobrosEC(token);
+      return;
+    }
     const quedan = [];
     for (const item of cola) {
       let ok = false;
       try {
-        ok = await window.enviarAEmmaControl(token, item.fecha, item.ingresos, item.gastos);
+        ok = await window.enviarAEmmaControl(token, item.fecha, item.ingresos, item.gastos, item.dia);
       } catch {
         ok = false;
       }
@@ -959,6 +1040,7 @@ function App() {
       });
     }
     guardarColaEC(quedan);
+    await procesarColaCobrosEC(token);
     const enviados = cola.length - quedan.length;
     if (enviados > 0) console.log(`✅ Emma Control: ${enviados} día(s) enviado(s)`);
     if (quedan.length > 0) {
@@ -970,10 +1052,13 @@ function App() {
     }
   }, []);
   // Encola el día y trata de mandarlo ahora mismo.
-  const encolarEnvioEC = (fecha, ingresos, gastos) => {
-    const cola = leerColaEC().filter(x => x.fecha !== fecha); // una sola entrada por fecha
+  const encolarEnvioEC = (fecha, ingresos, gastos, dia) => {
+    // Una sola entrada por planilla (fecha + día de ruta). Antes era una por
+    // fecha, y dos rutas guardadas el mismo día se pisaban en la cola.
+    const cola = leerColaEC().filter(x => !(x.fecha === fecha && (x.dia || "") === (dia || "")));
     cola.push({
       fecha,
+      dia: dia || "",
       ingresos,
       gastos,
       intentos: 0,
@@ -986,6 +1071,64 @@ function App() {
   // pasando por la cola, en vez de llamar a window.enviarAEmmaControl directo:
   // así, si el envío falla, el día no se pierde y se reintenta solo.
   window._lcEncolarEC = encolarEnvioEC;
+  // Compara cada cobro `_ecAparte` con lo que ya se mandó a Emma Control desde
+  // este dispositivo y encola solo lo que cambió: un cobro nuevo, un monto
+  // editado, una transferencia confirmada (o desmarcada), un "pasar a
+  // efectivo", o un cobro eliminado (se detecta por su marca de borrado, nunca
+  // porque falte: el archivado automático saca ventas viejas del celular y eso
+  // no es un borrado).
+  React.useEffect(() => {
+    const token = localStorage.getItem("lc_ec_token") || "";
+    if (!token) return;
+    const enviados = leerJSONLocal(EC_COBROS_ENVIADOS_KEY, {});
+    const cola = leerJSONLocal(EC_COBROS_COLA_KEY, []);
+    const enCola = {};
+    (Array.isArray(cola) ? cola : []).forEach(x => {
+      enCola[String(x.id)] = x;
+    });
+    const nuevos = [];
+    const ultimaFirma = id => enCola[id] ? enCola[id].borrar ? "" : enCola[id].firma : enviados[id] ? enviados[id].firma : null;
+    (ventas || []).forEach(v => {
+      if (!v || !v._esCobro || !v._ecAparte || v.id == null || !v.fechaKey) return;
+      const id = String(v.id);
+      const monto = Math.round(Number(v.pagadoNum != null ? v.pagadoNum : v.neto) || 0);
+      const esTr = v.pago === "transferencia";
+      const vaAEC = monto > 0 && (!esTr || !!v.transConfirmada);
+      const firma = vaAEC ? `${v.fechaKey}|${esTr ? "tr" : "ef"}|${monto}` : "";
+      const previa = ultimaFirma(id);
+      if (previa === firma || previa == null && firma === "") return;
+      nuevos.push({
+        id: v.id,
+        fecha: v.fechaKey,
+        monto,
+        metodo: esTr ? "transferencia" : "efectivo",
+        cliente: v.cliente || "",
+        borrar: firma === "",
+        firma
+      });
+    });
+    // Cobros eliminados: tienen marca de borrado y algo mandado a Emma Control.
+    const tomb = leerJSONLocal("cat_ventas_tombstone_v1", []);
+    (Array.isArray(tomb) ? tomb : []).forEach(t => {
+      const id = String(t && t.id);
+      const previa = ultimaFirma(id);
+      if (previa && !nuevos.some(n => String(n.id) === id)) nuevos.push({
+        id: t.id,
+        borrar: true,
+        firma: ""
+      });
+    });
+    if (nuevos.length === 0) return;
+    const idsNuevos = new Set(nuevos.map(n => String(n.id)));
+    const colaFinal = [...(Array.isArray(cola) ? cola : []).filter(x => !idsNuevos.has(String(x.id))), ...nuevos.map(n => ({
+      ...n,
+      intentos: 0
+    }))];
+    try {
+      localStorage.setItem(EC_COBROS_COLA_KEY, JSON.stringify(colaFinal));
+    } catch {}
+    procesarColaEC();
+  }, [ventas, ecToken]);
   // Reintento: al abrir la app, cuando vuelve la señal, y cada 5 minutos.
   React.useEffect(() => {
     procesarColaEC();
@@ -4495,6 +4638,9 @@ function App() {
         saldoAntes: cl.saldo || 0,
         saldoDespues: (cl.saldo || 0) + monto,
         _esCobro: true,
+        // Cobro cargado fuera de la ruta: va solo a Emma Control (ver
+        // "COBROS FUERA DE LA RUTA → EMMA CONTROL" más arriba).
+        _ecAparte: true,
         _upd: Date.now()
       };
       saveVentas(prev => {
@@ -4919,6 +5065,9 @@ function App() {
         saldoAntes: cl.saldo || 0,
         saldoDespues: (cl.saldo || 0) + monto,
         _esCobro: true,
+        // Cobro cargado fuera de la ruta: va solo a Emma Control (ver
+        // "COBROS FUERA DE LA RUTA → EMMA CONTROL" más arriba).
+        _ecAparte: true,
         _upd: Date.now()
       };
       saveVentas(prev => {

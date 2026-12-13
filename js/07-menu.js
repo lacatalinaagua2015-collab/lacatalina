@@ -3142,8 +3142,16 @@ function PlanillaDelDia({
   const enviarIngresosAControl = () => {
     if (!(ecToken && (window._lcEncolarEC || window.enviarAEmmaControl))) return;
     try {
-      const efectivoNeto = Math.round(cobEfectivoConExtra - totalVentaLlenar);
-      const transferenciaNeta = Math.round(cobTransNetoConExtra);
+      // Cobros cargados fuera de la ruta (`_ecAparte`, desde 13/12/2026): la
+      // planilla los sigue mostrando, pero Emma Control ya los recibe uno por
+      // uno (14-app.js), así que acá se descuentan para no contarlos dos veces.
+      const montoV = v => (v.pagadoNum != null ? v.pagadoNum : v.neto) || 0;
+      const aparteEf = lista => lista.filter(v => v._ecAparte && v.pago === "contado").reduce((a, v) => a + montoV(v), 0);
+      const aparteTr = lista => lista.filter(v => v._ecAparte && v.pago === "transferencia").reduce((a, v) => a + montoV(v), 0);
+      const trPropia = cobTransBruto - aparteTr(todasVentasDia);
+      const trExtra = extraTrans - aparteTr(ventasExtraDia);
+      const efectivoNeto = Math.round(cobEfectivoConExtra - aparteEf(todasVentasDia) - aparteEf(ventasExtraDia) - totalVentaLlenar);
+      const transferenciaNeta = Math.round(trPropia - Math.round(trPropia * 0.025) + trExtra - Math.round(trExtra * 0.025));
       const gastosData = (datos.gastos || []).filter(g => g.confirmado && Number(g.monto) > 0).map(g => ({
         desc: g.desc || 'Gasto reparto',
         monto: Number(g.monto),
@@ -3155,7 +3163,7 @@ function PlanillaDelDia({
         efectivo: efectivoNeto,
         transferencia: transferenciaNeta
       };
-      if (window._lcEncolarEC) window._lcEncolarEC(fecha, ingresosEC, gastosData);else window.enviarAEmmaControl(ecToken, fecha, ingresosEC, gastosData);
+      if (window._lcEncolarEC) window._lcEncolarEC(fecha, ingresosEC, gastosData, dia);else window.enviarAEmmaControl(ecToken, fecha, ingresosEC, gastosData, dia);
     } catch (e) {
       console.error('Envío a Emma Control:', e);
     }
@@ -5287,5 +5295,128 @@ function AtajoPlanillaSemana({
         color: "var(--color-text-tertiary)"
       }
     }, "→")));
-  })));
+  })), /*#__PURE__*/React.createElement(CobrosSinPlanilla, {
+    planillas: planillas,
+    ventas: ventas
+  }));
+}
+// ── "Planilla virtual" de los días SIN reparto (13/12/2026) ────────────────
+// Pedido de Guillermo: lo que un cliente paga otro día (casi siempre por
+// transferencia) tiene que quedar registrado como cobro de ESE día puntual,
+// el día que pagó. Si ese día hubo reparto, ya aparece en su planilla (como
+// cobro "de otro día"). Si no hubo (fin de semana, día sin ruta), no había
+// ninguna planilla donde verlo: esta tarjeta lo muestra agrupado por fecha,
+// últimos 14 días. Solo lectura, no guarda nada.
+function CobrosSinPlanilla({
+  planillas,
+  ventas
+}) {
+  const [abierta, setAbierta] = useState(null);
+  const DIAS_NOMBRE = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+  const desde = new Date();
+  desde.setHours(0, 0, 0, 0);
+  desde.setDate(desde.getDate() - 13);
+  const desdeKey = desde.toLocaleDateString("en-CA");
+  const fechasConPlanilla = new Set(Object.keys(planillas || {}).filter(k => planillas[k] && planillas[k].iniciado).map(k => k.slice(k.indexOf("_") + 1)));
+  const montoV = v => (v.pagadoNum != null ? v.pagadoNum : v.neto) || 0;
+  const porFecha = {};
+  (ventas || []).forEach(v => {
+    if (!v || !v.fechaKey || v.fechaKey < desdeKey || fechasConPlanilla.has(v.fechaKey)) return;
+    if (v._esAjuste || v._esAjusteEnvases || v._esCambio || v._esMixtoTrans || v.pago === "fiado") return;
+    const esMixto = v.pago === "contado" && (Number(v.montoTrans) || 0) > 0;
+    const ef = v.pago === "contado" ? esMixto ? Number(v.montoEfec) || 0 : montoV(v) : 0;
+    const tr = v.pago === "transferencia" ? montoV(v) : esMixto ? Number(v.montoTrans) || 0 : 0;
+    if (ef + tr <= 0) return;
+    const f = porFecha[v.fechaKey] || (porFecha[v.fechaKey] = {
+      ef: 0,
+      tr: 0,
+      items: []
+    });
+    f.ef += ef;
+    f.tr += tr;
+    f.items.push({
+      id: v.id,
+      cliente: v.cliente || "Cliente",
+      ef,
+      tr,
+      pendiente: v.pago === "transferencia" && !v.transConfirmada,
+      esCobro: !!v._esCobro
+    });
+  });
+  const fechas = Object.keys(porFecha).sort((a, b) => b.localeCompare(a));
+  if (fechas.length === 0) return null;
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "4px 16px 16px"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      fontWeight: 600,
+      color: "var(--color-text-primary)",
+      margin: "6px 0 2px"
+    }
+  }, "💸 Cobros de días sin reparto"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: "var(--color-text-secondary)",
+      marginBottom: 8
+    }
+  }, "Quedan anotados el día que te pagaron."), fechas.map(fk => {
+    const f = porFecha[fk];
+    const d = new Date(fk + "T12:00:00");
+    const titulo = `${DIAS_NOMBRE[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`;
+    const ab = abierta === fk;
+    return /*#__PURE__*/React.createElement("div", {
+      key: fk,
+      style: {
+        ...s.card,
+        margin: "0 0 8px",
+        padding: "10px 14px",
+        cursor: "pointer"
+      },
+      onClick: () => setAbierta(ab ? null : fk)
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        gap: 8
+      }
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 14,
+        fontWeight: 600,
+        color: "var(--color-text-primary)"
+      }
+    }, titulo), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 12,
+        color: "var(--color-text-secondary)"
+      }
+    }, f.items.length, f.items.length === 1 ? " cobro" : " cobros", f.ef > 0 ? ` · Efectivo ${fmt(f.ef)}` : "", f.tr > 0 ? ` · Transf. ${fmt(f.tr)}` : "")), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 15,
+        fontWeight: 700,
+        color: "var(--color-text-success)"
+      }
+    }, fmt(f.ef + f.tr), " ", ab ? "▴" : "▾")), ab && f.items.map(it => /*#__PURE__*/React.createElement("div", {
+      key: it.id,
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        gap: 8,
+        padding: "6px 0 0",
+        marginTop: 6,
+        borderTop: "0.5px solid var(--color-border-tertiary)",
+        fontSize: 13,
+        color: "var(--color-text-primary)"
+      }
+    }, /*#__PURE__*/React.createElement("span", null, it.cliente, it.esCobro ? " · deuda" : ""), /*#__PURE__*/React.createElement("span", {
+      style: {
+        whiteSpace: "nowrap",
+        color: it.pendiente ? "var(--color-text-warning)" : "var(--color-text-primary)"
+      }
+    }, it.ef > 0 ? `💵 ${fmt(it.ef)}` : "", it.ef > 0 && it.tr > 0 ? " + " : "", it.tr > 0 ? `📲 ${fmt(it.tr)}${it.pendiente ? " (sin confirmar)" : ""}` : ""))));
+  }));
 }

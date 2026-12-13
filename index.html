@@ -149,11 +149,19 @@ var firebaseConfig = {
       } catch(e){ console.log('EC init:',e); }
 
       // Función para enviar datos del día a Emma Control
-      window.enviarAEmmaControl = function(token, fecha, ingresos, gastos){
+      // Desde el 13/12/2026 cada planilla manda sus ingresos y gastos con el DÍA
+      // de ruta en el id (lc_ing_ef_<fecha>_<dia>). Antes el id era solo por
+      // fecha, y si en una misma fecha se guardaban dos planillas (dos rutas),
+      // la segunda pisaba a la primera en Emma Control. Las fechas anteriores
+      // siguen con el id viejo: cambiarles el id ahora haría que Emma Control
+      // las importe de nuevo, duplicadas.
+      window.LC_EC_CORTE_ID_DIA = '2026-12-13';
+      window.enviarAEmmaControl = function(token, fecha, ingresos, gastos, dia){
         if(!token || !window.dbEC) return Promise.resolve(false);
         var ref = window.dbEC.collection('integraciones').doc(token).collection('movs');
         var batch = window.dbEC.batch();
-        var fechaId = fecha.replace(/-/g,'');
+        var sufDia = (dia && fecha >= window.LC_EC_CORTE_ID_DIA) ? '_' + String(dia).normalize('NFD').replace(/[^A-Za-z0-9]/g,'').toLowerCase() : '';
+        var fechaId = fecha.replace(/-/g,'') + sufDia;
         // INGRESOS DEL DÍA — van SEPARADOS por forma de cobro, para que Emma
         // Control los impute cada uno a su método: el efectivo en mano como
         // efectivo, y el neto a acreditar como transferencia. Antes iba un solo
@@ -165,7 +173,7 @@ var firebaseConfig = {
         if(ingresos.efectivo > 0){
           batch.set(ref.doc(ingEfId), Object.assign({}, base, {
             id: ingEfId,
-            desc: 'La Catalina — Reparto ' + fecha + ' (efectivo)',
+            desc: 'La Catalina — Reparto ' + fecha + (sufDia ? ' ' + dia : '') + ' (efectivo)',
             monto: ingresos.efectivo,
             metodo: 'efectivo',
           }));
@@ -173,18 +181,18 @@ var firebaseConfig = {
         if(ingresos.transferencia > 0){
           batch.set(ref.doc(ingTrId), Object.assign({}, base, {
             id: ingTrId,
-            desc: 'La Catalina — Reparto ' + fecha + ' (transferencia)',
+            desc: 'La Catalina — Reparto ' + fecha + (sufDia ? ' ' + dia : '') + ' (transferencia)',
             monto: ingresos.transferencia,
             metodo: 'transferencia',
           }));
         } else { batch.delete(ref.doc(ingTrId)); }
         // Limpiar el registro del formato viejo (un solo ingreso por día); si no,
         // el día quedaría contado dos veces en Emma Control.
-        batch.delete(ref.doc('lc_ing_' + fechaId));
+        if(!sufDia) batch.delete(ref.doc('lc_ing_' + fechaId));
         // Gastos del día
         (gastos||[]).forEach(function(g, i){
           if(!g.monto || g.monto <= 0) return;
-          var gId = 'lc_gas_' + fecha.replace(/-/g,'') + '_' + i;
+          var gId = 'lc_gas_' + fechaId + '_' + i;
           batch.set(ref.doc(gId), {
             id: gId,
             tipo: 'gasto',
@@ -209,6 +217,38 @@ var firebaseConfig = {
           return true;
         }).catch(function(e){
           console.warn('✗ Error enviando a Emma Control:', e && e.code || '', e && e.message || e);
+          return false;
+        });
+      };
+      // COBROS FUERA DE LA RUTA (desde el 13/12/2026): cada cobro de deuda que se
+      // carga desde la ficha del cliente o desde Fiados pendientes va a Emma
+      // Control como un ingreso propio, con la fecha en que se cobró. Id fijo
+      // por cobro (lc_cob_<id>), así que reenviar sobreescribe y nunca duplica.
+      // La transferencia va neta de la retención del 2,5%, igual que la planilla.
+      // borrar=true saca el registro (cobro eliminado, o transferencia que se
+      // desmarcó como confirmada).
+      window.enviarCobroAEmmaControl = function(token, c){
+        if(!token || !window.dbEC || !c || c.id == null) return Promise.resolve(false);
+        var ref = window.dbEC.collection('integraciones').doc(token).collection('movs');
+        var docId = 'lc_cob_' + String(c.id);
+        var monto = Math.round(Number(c.monto) || 0);
+        var op;
+        if(c.borrar || monto <= 0){
+          op = ref.doc(docId).delete();
+        } else {
+          var esTr = c.metodo === 'transferencia';
+          var montoEC = esTr ? monto - Math.round(monto * 0.025) : monto;
+          op = ref.doc(docId).set({
+            id: docId, tipo: 'ingreso', ent: 'negocio', cat: 'La Catalina',
+            fecha: c.fecha,
+            desc: 'La Catalina — Cobro ' + (c.cliente || 'cliente') + ' (' + (esTr ? 'transferencia' : 'efectivo') + ')',
+            monto: montoEC,
+            metodo: esTr ? 'transferencia' : 'efectivo',
+            _origen: 'la_catalina', _ts: Date.now(),
+          });
+        }
+        return op.then(function(){ return true; }).catch(function(e){
+          console.warn('✗ Error enviando cobro a Emma Control:', e && e.code || '', e && e.message || e);
           return false;
         });
       };
