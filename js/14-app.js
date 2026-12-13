@@ -3875,6 +3875,19 @@ function App() {
   // efecto de envío los manda una sola vez (transferencias, al confirmarse).
   // Solo toca cobros sin marca; los de días con planilla no se tocan porque
   // ya entraron en el total de esa planilla.
+  // Pedido 13/12/2026: los cobros viejos que ya impactaron por otro lado (ej.
+  // de otro mes) se marcan como "ya registrados": no se mandan a Emma Control
+  // ni vuelven a aparecer como pendientes. `ya` false quita la marca.
+  const marcarCobrosYaRegistradosEC = (ids, ya) => {
+    const set = new Set((ids || []).map(String));
+    if (set.size === 0) return;
+    const ahora = Date.now();
+    saveVentas(prev => prev.map(v => v && v._esCobro && !v._ecAparte && set.has(String(v.id)) ? {
+      ...v,
+      _ecYaRegistrado: ya !== false,
+      _upd: ahora
+    } : v));
+  };
   const marcarCobrosViejosEC = ids => {
     const set = new Set((ids || []).map(String));
     if (set.size === 0) return;
@@ -4172,6 +4185,7 @@ function App() {
     planillas: planillas,
     ventas: ventas,
     onMandarCobrosViejosEC: marcarCobrosViejosEC,
+    onMarcarCobrosYaRegistradosEC: marcarCobrosYaRegistradosEC,
     clientes: clientes,
     noVisitas: noVisitas,
     onSeleccionar: (fk, dia) => {

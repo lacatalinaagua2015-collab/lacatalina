@@ -5065,6 +5065,7 @@ function AtajoPlanillaSemana({
   noVisitas,
   onSeleccionar,
   onMandarCobrosViejosEC,
+  onMarcarCobrosYaRegistradosEC,
   onVolver
 }) {
   // Pedido 13/12/2026: opción "Cobros fuera de su día" dentro de Planillas.
@@ -5074,6 +5075,7 @@ function AtajoPlanillaSemana({
     ventas: ventas,
     clientes: clientes,
     onMandarViejosEC: onMandarCobrosViejosEC,
+    onMarcarYaRegistrados: onMarcarCobrosYaRegistradosEC,
     onVolver: () => setVerCobrosFuera(false)
   });
   const DIAS_NOMBRE = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -5339,6 +5341,13 @@ function calcCobrosFueraDelDia(planillas, ventas, clientes, repartoId) {
   });
   const montoV = v => (v.pagadoNum != null ? v.pagadoNum : v.neto) || 0;
   const porFecha = {};
+  // Cobro hecho el mismo día de ruta del cliente, con planilla ese día (ej.
+  // cliente marcado "no quiso" que igual pagó el saldo antes del cierre,
+  // pedido 13/12/2026): no es fuera de su día, entra en esa planilla. Se
+  // saca de la lista; si es viejo queda aparte por si la planilla de ese día
+  // se mandó a Emma Control antes del cobro.
+  const NOMBRE_DIA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+  const enSuDiaViejos = [];
   let ef = 0,
     tr = 0,
     cant = 0;
@@ -5351,6 +5360,24 @@ function calcCobrosFueraDelDia(planillas, ventas, clientes, repartoId) {
     const e = esMixto ? Number(v.montoEfec) || 0 : v.pago === "contado" ? montoV(v) : 0;
     const t = v.pago === "transferencia" ? montoV(v) : esMixto ? Number(v.montoTrans) || 0 : 0;
     if (e + t <= 0) return;
+    const diaCli = v.dia || diaDeCliente[v.clienteId] || "";
+    if (v._esCobro && conReparto && diaCli && diaCli === NOMBRE_DIA[new Date(v.fechaKey + "T12:00:00").getDay()]) {
+      if (!v._ecAparte && !v._ecYaRegistrado) enSuDiaViejos.push({
+        id: v.id,
+        cliente: v.cliente || "Cliente",
+        diaCliente: diaCli,
+        ef: e,
+        tr: t,
+        pendiente: v.pago === "transferencia" && !v.transConfirmada,
+        esCobro: true,
+        viejo: true,
+        enSuDia: true,
+        fecha: v.fechaKey,
+        conReparto,
+        t: Number(v.id) > 1600000000000 ? Number(v.id) : null
+      });
+      return;
+    }
     const f = porFecha[v.fechaKey] || (porFecha[v.fechaKey] = {
       ef: 0,
       tr: 0,
@@ -5372,7 +5399,8 @@ function calcCobrosFueraDelDia(planillas, ventas, clientes, repartoId) {
       esCobro: !!v._esCobro,
       // Cobro cargado antes del envío automático (sin `_ecAparte`): solo
       // llegó a Emma Control si quedó dentro de una planilla mandada después.
-      viejo: !!v._esCobro && !v._ecAparte,
+      viejo: !!v._esCobro && !v._ecAparte && !v._ecYaRegistrado,
+      yaRegistrado: !!v._esCobro && !v._ecAparte && !!v._ecYaRegistrado,
       fecha: v.fechaKey,
       conReparto,
       t: Number(v.id) > 1600000000000 ? Number(v.id) : null
@@ -5384,7 +5412,8 @@ function calcCobrosFueraDelDia(planillas, ventas, clientes, repartoId) {
     fechas,
     ef,
     tr,
-    cant
+    cant,
+    enSuDiaViejos
   };
 }
 
@@ -5440,14 +5469,18 @@ function CobrosFueraDelDia({
   clientes,
   repartoId,
   onMandarViejosEC,
+  onMarcarYaRegistrados,
   onVolver
 }) {
   const r = calcCobrosFueraDelDia(planillas, ventas, clientes, repartoId);
   const [abierta, setAbierta] = useState(r.fechas[0] || null);
   const viejos = [];
+  const yaRegistrados = [];
   r.fechas.forEach(fk => r.porFecha[fk].items.forEach(it => {
     if (it.viejo) viejos.push(it);
+    if (it.yaRegistrado) yaRegistrados.push(it);
   }));
+  (r.enSuDiaViejos || []).forEach(it => viejos.push(it));
   const DIAS_NOMBRE = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
   const celda = (lbl, val, color) => /*#__PURE__*/React.createElement("div", {
     style: {
@@ -5491,7 +5524,9 @@ function CobrosFueraDelDia({
     }
   }, celda("Efectivo", r.ef, "var(--color-text-primary)"), celda("Transf.", r.tr, "var(--color-text-primary)"), celda(`Total ${COBROS_FUERA_DIAS} días`, r.ef + r.tr, "var(--color-text-success)")), onMandarViejosEC && /*#__PURE__*/React.createElement(CobrosViejosEC, {
     viejos: viejos,
-    onMandar: onMandarViejosEC
+    yaRegistrados: yaRegistrados,
+    onMandar: onMandarViejosEC,
+    onMarcarYa: onMarcarYaRegistrados
   }), r.fechas.length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       ...s.card,
@@ -5585,8 +5620,10 @@ function CobrosFueraDelDia({
 //   - sin datos para saberlo → aparte, sin marcar, decide Guillermo.
 // Solo se mandan los que él deja marcados.
 function CobrosViejosEC({
-  viejos,
-  onMandar
+  viejos: viejosTodos,
+  yaRegistrados,
+  onMandar,
+  onMarcarYa
 }) {
   const token = (() => {
     try {
@@ -5598,7 +5635,9 @@ function CobrosViejosEC({
   const [info, setInfo] = useState(null);
   const [sel, setSel] = useState(null);
   const [mandados, setMandados] = useState(null);
-  const fechasKey = [...new Set(viejos.map(v => v.fecha))].sort().join(",");
+  const [verYa, setVerYa] = useState(false);
+  const ya = yaRegistrados || [];
+  const fechasKey = [...new Set(viejosTodos.map(v => v.fecha))].sort().join(",");
   React.useEffect(() => {
     let vivo = true;
     if (!token || !fechasKey) return;
@@ -5675,15 +5714,18 @@ function CobrosViejosEC({
       nota: "no se pudo revisar Emma Control"
     };
   };
-  const filas = viejos.map(it => ({
+  // Los cobros hechos en su propio día solo se ofrecen si la planilla de ese
+  // día no los llevó a Emma Control (ninguna llegó, o se mandó antes).
+  const filas = viejosTodos.map(it => ({
     it,
     c: clasificar(it)
-  }));
+  })).filter(f => !f.it.enSuDia || f.c && f.c.g === "no");
+  const viejos = filas.map(f => f.it);
   React.useEffect(() => {
     if (info && sel === null) setSel(new Set(filas.filter(f => f.c && f.c.g === "no").map(f => String(f.it.id))));
   }, [info]);
   if (!token) return null;
-  if (viejos.length === 0 && !mandados) return null;
+  if (viejos.length === 0 && !mandados && ya.length === 0) return null;
   const elegidos = sel ? filas.filter(f => sel.has(String(f.it.id))) : [];
   const totalElegido = elegidos.reduce((a, f) => a + f.it.ef + f.it.tr, 0);
   const sinConfirmar = elegidos.filter(f => f.it.pendiente).length;
@@ -5705,6 +5747,16 @@ function CobrosViejosEC({
     setMandados(elegidos.length);
     setSel(new Set());
   };
+  const marcarYa = () => {
+    if (!onMarcarYa || elegidos.length === 0) return;
+    if (!window.confirm(`¿Marcar ${elegidos.length} ${elegidos.length === 1 ? "cobro" : "cobros"} (${fmt(totalElegido)}) como ya registrados?\n\nNo se mandan a Emma Control y dejan de aparecer como pendientes. Los podés desmarcar abajo, en "Ya registrados".`)) return;
+    onMarcarYa(elegidos.map(f => f.it.id), true);
+    setSel(new Set());
+  };
+  // Tilda de una los cobros de meses anteriores (pedido: "son de otro mes").
+  const mesActual = new Date().toLocaleDateString("en-CA").slice(0, 7);
+  const deOtroMes = filas.filter(f => f.it.fecha && f.it.fecha.slice(0, 7) < mesActual);
+  const elegirOtroMes = () => setSel(new Set(deOtroMes.map(f => String(f.it.id))));
   const grupos = [["no", "No entraron en ninguna planilla"], ["duda", "No se puede saber si entraron"], ["si", "Ya entraron en una planilla (si los mandás se cuentan dos veces)"]];
   return /*#__PURE__*/React.createElement("div", {
     style: {
@@ -5794,20 +5846,108 @@ function CobrosViejosEC({
         }
       }, it.ef > 0 ? `💵 ${fmt(it.ef)}` : "", it.tr > 0 ? `📲 ${fmt(it.tr)}${it.pendiente ? " (sin confirmar)" : ""}` : ""));
     }));
-  }), viejos.length > 0 && info && /*#__PURE__*/React.createElement("button", {
+  }), viejos.length > 0 && info && deOtroMes.length > 0 && /*#__PURE__*/React.createElement("button", {
+    onClick: elegirOtroMes,
+    style: {
+      marginTop: 8,
+      background: "none",
+      border: "none",
+      padding: 0,
+      color: "var(--color-text-info)",
+      fontSize: 12,
+      fontWeight: 600,
+      textDecoration: "underline",
+      cursor: "pointer"
+    }
+  }, "Tildar solo los de meses anteriores (", deOtroMes.length, ")"), viejos.length > 0 && info && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      marginTop: 10
+    }
+  }, /*#__PURE__*/React.createElement("button", {
     onClick: mandar,
     disabled: elegidos.length === 0,
     style: {
-      width: "100%",
-      marginTop: 10,
-      padding: "10px",
+      flex: 1,
+      padding: "10px 6px",
       borderRadius: 10,
       border: "none",
       background: elegidos.length ? "var(--color-accent, #185FA5)" : "var(--color-background-tertiary)",
       color: elegidos.length ? "#fff" : "var(--color-text-tertiary)",
-      fontSize: 14,
+      fontSize: 13,
       fontWeight: 600,
       cursor: elegidos.length ? "pointer" : "default"
     }
-  }, elegidos.length ? `Mandar ${elegidos.length} a Emma Control (${fmt(totalElegido)})` : "Marcá los cobros a mandar"));
+  }, elegidos.length ? `📤 Mandar ${elegidos.length} (${fmt(totalElegido)})` : "📤 Mandar"), onMarcarYa && /*#__PURE__*/React.createElement("button", {
+    onClick: marcarYa,
+    disabled: elegidos.length === 0,
+    style: {
+      flex: 1,
+      padding: "10px 6px",
+      borderRadius: 10,
+      border: "1px solid var(--color-border-secondary)",
+      background: "var(--color-background-secondary)",
+      color: elegidos.length ? "var(--color-text-primary)" : "var(--color-text-tertiary)",
+      fontSize: 13,
+      fontWeight: 600,
+      cursor: elegidos.length ? "pointer" : "default"
+    }
+  }, "✔️ Ya registrados")), viejos.length > 0 && info && elegidos.length === 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: "var(--color-text-secondary)",
+      marginTop: 4,
+      textAlign: "center"
+    }
+  }, "Tildá los cobros y elegí qué hacer con ellos."), ya.length > 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 10,
+      borderTop: "0.5px solid var(--color-border-tertiary)",
+      paddingTop: 8
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    onClick: () => setVerYa(!verYa),
+    style: {
+      fontSize: 12,
+      fontWeight: 600,
+      color: "var(--color-text-secondary)",
+      cursor: "pointer"
+    }
+  }, "✔️ Ya registrados (", ya.length, " · ", fmt(ya.reduce((a, it) => a + it.ef + it.tr, 0)), ") ", verYa ? "▴" : "▾"), verYa && ya.map(it => /*#__PURE__*/React.createElement("div", {
+    key: String(it.id),
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 8,
+      padding: "5px 0",
+      fontSize: 13,
+      color: "var(--color-text-primary)"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      flex: 1,
+      minWidth: 0
+    }
+  }, fechaCorta(it.fecha), " · ", it.cliente, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 11,
+      color: "var(--color-text-secondary)"
+    }
+  }, it.diaCliente ? ` (de ${it.diaCliente})` : "")), /*#__PURE__*/React.createElement("span", {
+    style: {
+      whiteSpace: "nowrap"
+    }
+  }, fmt(it.ef + it.tr)), onMarcarYa && /*#__PURE__*/React.createElement("button", {
+    onClick: () => onMarcarYa([it.id], false),
+    style: {
+      background: "none",
+      border: "1px solid var(--color-border-secondary)",
+      borderRadius: 8,
+      padding: "3px 8px",
+      fontSize: 11,
+      color: "var(--color-text-primary)",
+      cursor: "pointer"
+    }
+  }, "Desmarcar")))));
 }
