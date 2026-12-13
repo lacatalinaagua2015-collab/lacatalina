@@ -5064,6 +5064,7 @@ function AtajoPlanillaSemana({
   clientes,
   noVisitas,
   onSeleccionar,
+  onMandarCobrosViejosEC,
   onVolver
 }) {
   // Pedido 13/12/2026: opción "Cobros fuera de su día" dentro de Planillas.
@@ -5072,6 +5073,7 @@ function AtajoPlanillaSemana({
     planillas: planillas,
     ventas: ventas,
     clientes: clientes,
+    onMandarViejosEC: onMandarCobrosViejosEC,
     onVolver: () => setVerCobrosFuera(false)
   });
   const DIAS_NOMBRE = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -5367,7 +5369,13 @@ function calcCobrosFueraDelDia(planillas, ventas, clientes, repartoId) {
       ef: e,
       tr: t,
       pendiente: v.pago === "transferencia" && !v.transConfirmada,
-      esCobro: !!v._esCobro
+      esCobro: !!v._esCobro,
+      // Cobro cargado antes del envío automático (sin `_ecAparte`): solo
+      // llegó a Emma Control si quedó dentro de una planilla mandada después.
+      viejo: !!v._esCobro && !v._ecAparte,
+      fecha: v.fechaKey,
+      conReparto,
+      t: Number(v.id) > 1600000000000 ? Number(v.id) : null
     });
   });
   const fechas = Object.keys(porFecha).sort((a, b) => b.localeCompare(a));
@@ -5431,10 +5439,15 @@ function CobrosFueraDelDia({
   ventas,
   clientes,
   repartoId,
+  onMandarViejosEC,
   onVolver
 }) {
   const r = calcCobrosFueraDelDia(planillas, ventas, clientes, repartoId);
   const [abierta, setAbierta] = useState(r.fechas[0] || null);
+  const viejos = [];
+  r.fechas.forEach(fk => r.porFecha[fk].items.forEach(it => {
+    if (it.viejo) viejos.push(it);
+  }));
   const DIAS_NOMBRE = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
   const celda = (lbl, val, color) => /*#__PURE__*/React.createElement("div", {
     style: {
@@ -5476,7 +5489,10 @@ function CobrosFueraDelDia({
       display: "flex",
       gap: 4
     }
-  }, celda("Efectivo", r.ef, "var(--color-text-primary)"), celda("Transf.", r.tr, "var(--color-text-primary)"), celda(`Total ${COBROS_FUERA_DIAS} días`, r.ef + r.tr, "var(--color-text-success)")), r.fechas.length === 0 && /*#__PURE__*/React.createElement("div", {
+  }, celda("Efectivo", r.ef, "var(--color-text-primary)"), celda("Transf.", r.tr, "var(--color-text-primary)"), celda(`Total ${COBROS_FUERA_DIAS} días`, r.ef + r.tr, "var(--color-text-success)")), onMandarViejosEC && /*#__PURE__*/React.createElement(CobrosViejosEC, {
+    viejos: viejos,
+    onMandar: onMandarViejosEC
+  }), r.fechas.length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       ...s.card,
       margin: 0,
@@ -5554,4 +5570,244 @@ function CobrosFueraDelDia({
       }
     }, it.ef > 0 ? `💵 ${fmt(it.ef)}` : "", it.ef > 0 && it.tr > 0 ? " + " : "", it.tr > 0 ? `📲 ${fmt(it.tr)}${it.pendiente ? " (sin confirmar)" : ""}` : ""))));
   })));
+}
+
+// ── Cobros viejos que no llegaron a Emma Control (pedido 13/12/2026) ───────
+// Los cobros fuera de la ruta cargados ANTES del envío automático solo
+// llegaron a Emma Control si quedaron dentro de una planilla mandada después
+// de cargarlos. Para saberlo se leen los ingresos de reparto ya mandados a la
+// integración (`lc_ing_*`, con su hora de envío `_ts`) y se compara con la
+// hora del cobro (su id es Date.now() al cargarlo):
+//   - ninguna planilla mandada ese día, o mandada antes del cobro → no entró
+//     (marcado para mandar);
+//   - planilla mandada después del cobro → ya entró (sin marcar: mandarlo lo
+//     contaría dos veces);
+//   - sin datos para saberlo → aparte, sin marcar, decide Guillermo.
+// Solo se mandan los que él deja marcados.
+function CobrosViejosEC({
+  viejos,
+  onMandar
+}) {
+  const token = (() => {
+    try {
+      return localStorage.getItem("lc_ec_token") || "";
+    } catch {
+      return "";
+    }
+  })();
+  const [info, setInfo] = useState(null);
+  const [sel, setSel] = useState(null);
+  const [mandados, setMandados] = useState(null);
+  const fechasKey = [...new Set(viejos.map(v => v.fecha))].sort().join(",");
+  React.useEffect(() => {
+    let vivo = true;
+    if (!token || !fechasKey) return;
+    if (!window.dbEC) {
+      setInfo({
+        ok: false
+      });
+      return;
+    }
+    const desde = fechasKey.split(",")[0];
+    const tmo = setTimeout(() => {
+      if (vivo) setInfo(i => i || {
+        ok: false
+      });
+    }, 10000);
+    window.dbEC.collection("integraciones").doc(token).collection("movs").where("fecha", ">=", desde).get().then(snap => {
+      const porFecha = {};
+      snap.forEach(d => {
+        const x = d.data() || {};
+        const id = String(d.id || x.id || "");
+        if (id.indexOf("lc_ing_") !== 0 || !x.fecha) return;
+        const ts = Number(x._ts) || 0;
+        const prev = porFecha[x.fecha];
+        // Un registro sin hora de envío deja el día como "no se sabe" (0).
+        porFecha[x.fecha] = prev === undefined ? ts : prev === 0 || ts === 0 ? 0 : Math.max(prev, ts);
+      });
+      if (vivo) setInfo({
+        ok: true,
+        porFecha
+      });
+    }).catch(() => {
+      if (vivo) setInfo({
+        ok: false
+      });
+    }).then(() => clearTimeout(tmo));
+    return () => {
+      vivo = false;
+      clearTimeout(tmo);
+    };
+  }, [token, fechasKey]);
+  const hhmm = ts => new Date(ts).toLocaleString("es-AR", {
+    day: "numeric",
+    month: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+  const clasificar = it => {
+    if (!info) return null;
+    if (info.ok) {
+      const ts = info.porFecha[it.fecha];
+      if (ts === undefined) return {
+        g: "no",
+        nota: "ninguna planilla de ese día llegó"
+      };
+      if (!ts || !it.t) return {
+        g: "duda",
+        nota: "no se sabe la hora"
+      };
+      if (ts >= it.t) return {
+        g: "si",
+        nota: `planilla mandada el ${hhmm(ts)}`
+      };
+      return {
+        g: "no",
+        nota: "la planilla se mandó antes del cobro"
+      };
+    }
+    if (!it.conReparto) return {
+      g: "no",
+      nota: "día sin reparto"
+    };
+    return {
+      g: "duda",
+      nota: "no se pudo revisar Emma Control"
+    };
+  };
+  const filas = viejos.map(it => ({
+    it,
+    c: clasificar(it)
+  }));
+  React.useEffect(() => {
+    if (info && sel === null) setSel(new Set(filas.filter(f => f.c && f.c.g === "no").map(f => String(f.it.id))));
+  }, [info]);
+  if (!token) return null;
+  if (viejos.length === 0 && !mandados) return null;
+  const elegidos = sel ? filas.filter(f => sel.has(String(f.it.id))) : [];
+  const totalElegido = elegidos.reduce((a, f) => a + f.it.ef + f.it.tr, 0);
+  const sinConfirmar = elegidos.filter(f => f.it.pendiente).length;
+  const DIAS_C = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+  const fechaCorta = fk => {
+    const d = new Date(fk + "T12:00:00");
+    return `${DIAS_C[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`;
+  };
+  const toggle = id => setSel(prev => {
+    const n = new Set(prev || []);
+    if (n.has(id)) n.delete(id);else n.add(id);
+    return n;
+  });
+  const mandar = () => {
+    if (elegidos.length === 0) return;
+    const msg = `¿Mandar a Emma Control ${elegidos.length} ${elegidos.length === 1 ? "cobro" : "cobros"} por ${fmt(totalElegido)}?\n\nVan con el día en que te pagaron, una sola vez.` + (sinConfirmar > 0 ? `\n\n${sinConfirmar} ${sinConfirmar === 1 ? "transferencia sin confirmar va" : "transferencias sin confirmar van"} cuando la confirmes.` : "");
+    if (!window.confirm(msg)) return;
+    onMandar(elegidos.map(f => f.it.id));
+    setMandados(elegidos.length);
+    setSel(new Set());
+  };
+  const grupos = [["no", "No entraron en ninguna planilla"], ["duda", "No se puede saber si entraron"], ["si", "Ya entraron en una planilla (si los mandás se cuentan dos veces)"]];
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      ...s.card,
+      margin: "0 0 10px",
+      padding: "10px 14px"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 14,
+      fontWeight: 600,
+      color: "var(--color-text-primary)"
+    }
+  }, "📤 Cobros viejos y Emma Control"), mandados ? /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      color: "var(--color-text-success)",
+      marginTop: 6
+    }
+  }, "✅ ", mandados, mandados === 1 ? " cobro mandado" : " cobros mandados", ". En Emma Control tocá \"Importar\" para verlos.") : null, viejos.length > 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      color: "var(--color-text-secondary)",
+      margin: "2px 0 6px"
+    }
+  }, "Cargados antes del envío automático. Marcá los que querés mandar."), viejos.length > 0 && !info && /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      color: "var(--color-text-secondary)",
+      padding: "6px 0"
+    }
+  }, "Revisando qué entró en las planillas…"), viejos.length > 0 && info && grupos.map(([g, titulo]) => {
+    const lista = filas.filter(f => f.c && f.c.g === g);
+    if (lista.length === 0) return null;
+    return /*#__PURE__*/React.createElement("div", {
+      key: g,
+      style: {
+        marginTop: 8
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 12,
+        fontWeight: 600,
+        color: g === "si" ? "var(--color-text-tertiary)" : g === "duda" ? "var(--color-text-warning)" : "var(--color-text-primary)",
+        marginBottom: 2
+      }
+    }, titulo), lista.map(({
+      it,
+      c
+    }) => {
+      const id = String(it.id);
+      return /*#__PURE__*/React.createElement("label", {
+        key: id,
+        style: {
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          padding: "5px 0",
+          borderTop: "0.5px solid var(--color-border-tertiary)",
+          fontSize: 13,
+          color: "var(--color-text-primary)",
+          cursor: "pointer"
+        }
+      }, /*#__PURE__*/React.createElement("input", {
+        type: "checkbox",
+        checked: !!(sel && sel.has(id)),
+        onChange: () => toggle(id),
+        style: {
+          width: 18,
+          height: 18,
+          flexShrink: 0
+        }
+      }), /*#__PURE__*/React.createElement("span", {
+        style: {
+          flex: 1,
+          minWidth: 0
+        }
+      }, fechaCorta(it.fecha), " · ", it.cliente, /*#__PURE__*/React.createElement("span", {
+        style: {
+          fontSize: 11,
+          color: "var(--color-text-secondary)"
+        }
+      }, it.diaCliente ? ` (de ${it.diaCliente})` : "", " · ", c.nota)), /*#__PURE__*/React.createElement("span", {
+        style: {
+          whiteSpace: "nowrap",
+          color: it.pendiente ? "var(--color-text-warning)" : "var(--color-text-primary)"
+        }
+      }, it.ef > 0 ? `💵 ${fmt(it.ef)}` : "", it.tr > 0 ? `📲 ${fmt(it.tr)}${it.pendiente ? " (sin confirmar)" : ""}` : ""));
+    }));
+  }), viejos.length > 0 && info && /*#__PURE__*/React.createElement("button", {
+    onClick: mandar,
+    disabled: elegidos.length === 0,
+    style: {
+      width: "100%",
+      marginTop: 10,
+      padding: "10px",
+      borderRadius: 10,
+      border: "none",
+      background: elegidos.length ? "var(--color-accent, #185FA5)" : "var(--color-background-tertiary)",
+      color: elegidos.length ? "#fff" : "var(--color-text-tertiary)",
+      fontSize: 14,
+      fontWeight: 600,
+      cursor: elegidos.length ? "pointer" : "default"
+    }
+  }, elegidos.length ? `Mandar ${elegidos.length} a Emma Control (${fmt(totalElegido)})` : "Marcá los cobros a mandar"));
 }

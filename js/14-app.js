@@ -3869,6 +3869,22 @@ function App() {
   // cobrada por transferencia). Este atajo pasa esa transferencia pendiente
   // a efectivo, dejando todo (saldo del cliente, auditoría, totales del
   // día) consistente con que en realidad se cobró en mano.
+  // Pedido 13/12/2026: los cobros fuera de la ruta cargados ANTES del envío
+  // automático (sin `_ecAparte`) de días sin reparto nunca llegaron a Emma
+  // Control. El botón de "Cobros fuera de su día" les pone la marca y el
+  // efecto de envío los manda una sola vez (transferencias, al confirmarse).
+  // Solo toca cobros sin marca; los de días con planilla no se tocan porque
+  // ya entraron en el total de esa planilla.
+  const marcarCobrosViejosEC = ids => {
+    const set = new Set((ids || []).map(String));
+    if (set.size === 0) return;
+    const ahora = Date.now();
+    saveVentas(prev => prev.map(v => v && v._esCobro && !v._ecAparte && set.has(String(v.id)) ? {
+      ...v,
+      _ecAparte: true,
+      _upd: ahora
+    } : v));
+  };
   const pasarTransferenciaAEfectivo = ventaId => {
     const v0 = ventas.find(v => v.id === ventaId);
     if (!v0) return;
@@ -4155,6 +4171,7 @@ function App() {
   }), pantalla === "atajoPlanillaSemana" && /*#__PURE__*/React.createElement(AtajoPlanillaSemana, {
     planillas: planillas,
     ventas: ventas,
+    onMandarCobrosViejosEC: marcarCobrosViejosEC,
     clientes: clientes,
     noVisitas: noVisitas,
     onSeleccionar: (fk, dia) => {
