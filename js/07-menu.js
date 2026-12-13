@@ -5317,12 +5317,20 @@ function AtajoPlanillaSemana({
 // días sin reparto también se suman las ventas sueltas cobradas, porque no
 // tienen otra planilla donde verse. Solo lectura, no guarda nada.
 const COBROS_FUERA_DIAS = 30;
-function calcCobrosFueraDelDia(planillas, ventas, clientes) {
+function calcCobrosFueraDelDia(planillas, ventas, clientes, repartoId) {
   const desde = new Date();
   desde.setHours(0, 0, 0, 0);
   desde.setDate(desde.getDate() - (COBROS_FUERA_DIAS - 1));
   const desdeKey = desde.toLocaleDateString("en-CA");
-  const fechasConPlanilla = new Set(Object.keys(planillas || {}).filter(k => planillas[k] && planillas[k].iniciado).map(k => k.slice(k.indexOf("_") + 1)));
+  // Clave de planilla: "Dia_AAAA-MM-DD" (o "Dia_AAAA-MM-DD_reparto" en Multi).
+  const fechasConPlanilla = new Set();
+  Object.keys(planillas || {}).forEach(k => {
+    if (!planillas[k] || !planillas[k].iniciado) return;
+    const m = k.match(/_(\d{4}-\d{2}-\d{2})(?:_(.+))?$/);
+    if (!m) return;
+    if (repartoId && m[2] && String(m[2]) !== String(repartoId)) return;
+    fechasConPlanilla.add(m[1]);
+  });
   const diaDeCliente = {};
   (clientes || []).forEach(c => {
     if (c && c.id != null) diaDeCliente[c.id] = c.dia;
@@ -5337,8 +5345,8 @@ function calcCobrosFueraDelDia(planillas, ventas, clientes) {
     if (v._esAjuste || v._esAjusteEnvases || v._esCambio || v._esMixtoTrans || v.pago === "fiado") return;
     const conReparto = fechasConPlanilla.has(v.fechaKey);
     if (!v._esCobro && conReparto) return;
-    const esMixto = v.pago === "contado" && (Number(v.montoTrans) || 0) > 0;
-    const e = v.pago === "contado" ? esMixto ? Number(v.montoEfec) || 0 : montoV(v) : 0;
+    const esMixto = v.pago === "mixto" || v.pago === "contado" && (Number(v.montoTrans) || 0) > 0;
+    const e = esMixto ? Number(v.montoEfec) || 0 : v.pago === "contado" ? montoV(v) : 0;
     const t = v.pago === "transferencia" ? montoV(v) : esMixto ? Number(v.montoTrans) || 0 : 0;
     if (e + t <= 0) return;
     const f = porFecha[v.fechaKey] || (porFecha[v.fechaKey] = {
@@ -5376,9 +5384,10 @@ function calcCobrosFueraDelDia(planillas, ventas, clientes) {
 function BotonCobrosFueraDelDia({
   planillas,
   ventas,
+  repartoId,
   onAbrir
 }) {
-  const r = calcCobrosFueraDelDia(planillas, ventas, null);
+  const r = calcCobrosFueraDelDia(planillas, ventas, null, repartoId);
   return /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "4px 16px 16px"
@@ -5421,9 +5430,10 @@ function CobrosFueraDelDia({
   planillas,
   ventas,
   clientes,
+  repartoId,
   onVolver
 }) {
-  const r = calcCobrosFueraDelDia(planillas, ventas, clientes);
+  const r = calcCobrosFueraDelDia(planillas, ventas, clientes, repartoId);
   const [abierta, setAbierta] = useState(r.fechas[0] || null);
   const DIAS_NOMBRE = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
   const celda = (lbl, val, color) => /*#__PURE__*/React.createElement("div", {
