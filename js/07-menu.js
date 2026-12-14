@@ -186,9 +186,10 @@ function MenuDias({
 
   if (estiloActual === "clasico") {
   return /*#__PURE__*/React.createElement("div", {
-    style: s.screen
-  }, /*#__PURE__*/React.createElement(HeaderApp, {
-    onVolver: onVolver
+    style: { ...s.screen, position: "relative", isolation: "isolate" }
+  }, /*#__PURE__*/React.createElement(MarcaAguaLC, null), /*#__PURE__*/React.createElement(HeaderApp, {
+    onVolver: onVolver,
+    logo: true
   }), recordatoriosActivos && recordatoriosActivos.length > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       margin: "8px 14px 4px"
@@ -1045,8 +1046,9 @@ function MenuDias({
     style: { fontSize: 10.5, color: esCubo ? "#fff" : "var(--color-text-info)", opacity: 0.8, marginTop: 1 }
   }, recDiasCount, " día", recDiasCount !== 1 ? "s" : "")));
 
-  return React.createElement("div", { style: s.screen },
-  React.createElement(HeaderApp, { onVolver: onVolver }),
+  return React.createElement("div", { style: { ...s.screen, position: "relative", isolation: "isolate" } },
+  React.createElement(MarcaAguaLC, null),
+  React.createElement(HeaderApp, { onVolver: onVolver, logo: true }),
 
   React.createElement("div", {
     style: {

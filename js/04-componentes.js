@@ -1448,7 +1448,8 @@ function RelojHeaderLC() {
 }
 function HeaderApp({
   titulo,
-  onVolver
+  onVolver,
+  logo
 }) {
   const negocio = (() => {
     try {
@@ -1480,7 +1481,34 @@ function HeaderApp({
   }, /*#__PURE__*/React.createElement("button", {
     style: s.backBtn,
     onClick: onVolver
-  }, "← Volver"), /*#__PURE__*/React.createElement("span", {
+  }, "← Volver"), logo
+  // Logo 2027 (pedido 2026-12-14): en el menú de días va la imagen del
+  // logo centrada en lugar del texto. La sombra suave lo separa del fondo
+  // en los temas oscuros y no molesta en los claros.
+  ? /*#__PURE__*/React.createElement("span", {
+    style: {
+      flex: 1,
+      minWidth: 0,
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      cursor: "pointer"
+    },
+    onClick: () => window._lcIrInicio && window._lcIrInicio(),
+    title: "Ir al inicio"
+  }, /*#__PURE__*/React.createElement("img", {
+    src: "img/logo-2027.png",
+    alt: negocio,
+    style: {
+      height: 52,
+      width: "auto",
+      maxWidth: "100%",
+      objectFit: "contain",
+      display: "block",
+      filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.45))"
+    }
+  }))
+  : /*#__PURE__*/React.createElement("span", {
     style: {
       ...s.headerTitle,
       whiteSpace: "nowrap",
@@ -1491,4 +1519,25 @@ function HeaderApp({
     onClick: () => window._lcIrInicio && window._lcIrInicio(),
     title: "Ir al inicio"
   }, titulo ? `${negocio} · ${titulo}` : negocio), /*#__PURE__*/React.createElement(HeaderBotones, null)), /*#__PURE__*/React.createElement(RelojHeaderLC, null));
+}
+// Marca de agua del logo LC (pedido 2026-12-14): tenue, fija en el centro,
+// detrás de todo el contenido y sin bloquear toques. Va como primer hijo de
+// una pantalla con isolation:"isolate", así el zIndex -1 la deja detrás de
+// las tarjetas pero arriba del fondo del tema.
+function MarcaAguaLC() {
+  return /*#__PURE__*/React.createElement("div", {
+    "aria-hidden": true,
+    style: {
+      position: "fixed",
+      left: "50%",
+      top: "56%",
+      transform: "translate(-50%, -50%)",
+      width: "min(84vw, 400px)",
+      height: "42vh",
+      background: "url(img/lc-marca.png) center / contain no-repeat",
+      opacity: 0.10,
+      zIndex: -1,
+      pointerEvents: "none"
+    }
+  });
 }
