@@ -16,18 +16,18 @@ function Portada({
       padding: 32,
       minHeight: "100vh"
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("img", {
+    // Logo LC con relieve (pedido 2026-12-15: reemplaza a la gota 💧).
+    src: "img/lc-marca.png",
+    alt: "La Catalina",
     style: {
-      width: 80,
-      height: 80,
-      borderRadius: "50%",
-      background: "var(--color-background-info)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      fontSize: 38
+      width: 190,
+      maxWidth: "70vw",
+      height: "auto",
+      display: "block",
+      filter: "drop-shadow(0 3px 6px rgba(0,0,0,0.35))"
     }
-  }, "💧"), /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement("div", {
     style: {
       textAlign: "center"
     }
@@ -43,7 +43,7 @@ function Portada({
       fontSize: 15,
       color: "var(--color-text-secondary)"
     }
-  }, "Soda y Agua Tratada · Reparto")), /*#__PURE__*/React.createElement("button", {
+  }, "Soda y Agua Tratada · La Catalina")), /*#__PURE__*/React.createElement("button", {
     style: {
       ...s.btnPrimary,
       width: 200,
