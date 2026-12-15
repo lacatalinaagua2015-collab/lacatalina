@@ -1541,3 +1541,30 @@ function MarcaAguaLC() {
     }
   });
 }
+
+
+// ── Cartel flotante (window.lcToast) — 15/12/2026 ─────────────────────────
+// Se usaba en varios lugares (avisos de Emma Control, migración) pero nunca
+// estaba definido, así que esos avisos no se veían. Cartel abajo de la
+// pantalla, texto blanco sobre fondo sólido (verde / ámbar oscuro / azul),
+// se va solo o con un toque.
+if (typeof window !== "undefined" && !window.lcToast) {
+  window.lcToast = function (msg, tipo, ms) {
+    try {
+      const fondos = { ok: "#0f6b3a", warn: "#8a4b00", error: "#9b1c1c", info: "#1e4f8a" };
+      const prev = document.getElementById("lc-toast");
+      if (prev) prev.remove();
+      const el = document.createElement("div");
+      el.id = "lc-toast";
+      el.setAttribute("role", "status");
+      el.textContent = String(msg || "");
+      el.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99999;" +
+        "max-width:min(92vw,460px);width:max-content;padding:14px 18px;border-radius:12px;" +
+        "background:" + (fondos[tipo] || fondos.info) + ";color:#ffffff;font-size:15px;font-weight:600;" +
+        "line-height:1.4;box-shadow:0 6px 24px rgba(0,0,0,.45);text-align:center;cursor:pointer;";
+      el.onclick = function () { el.remove(); };
+      document.body.appendChild(el);
+      setTimeout(function () { if (el.parentNode) el.remove(); }, Number(ms) || 4000);
+    } catch (e) {}
+  };
+}

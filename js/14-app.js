@@ -1018,13 +1018,17 @@ function App() {
     if (cola.length > quedan.length) console.log(`✅ Emma Control: ${cola.length - quedan.length} cobro(s) enviado(s)`);
   };
   // Procesa lo pendiente. Cada entrada sale de la cola SOLO si el envío confirmó.
+  // Devuelve {motivo} para que "Guardar planilla" pueda avisar qué pasó:
+  // "sin_codigo", "sin_conexion" o "procesado" (15/12/2026).
   const procesarColaEC = React.useCallback(async () => {
     const token = localStorage.getItem("lc_ec_token") || "";
-    if (!token || !window.enviarAEmmaControl || !navigator.onLine) return;
+    if (!token) return { motivo: "sin_codigo" };
+    if (!window.enviarAEmmaControl) return { motivo: "sin_conexion" };
+    if (!navigator.onLine) return { motivo: "sin_conexion" };
     const cola = leerColaEC();
     if (cola.length === 0) {
       await procesarColaCobrosEC(token);
-      return;
+      return { motivo: "procesado" };
     }
     const quedan = [];
     for (const item of cola) {
@@ -1050,6 +1054,7 @@ function App() {
         window.lcToast(`No se pudieron enviar ${quedan.length} día(s) a Emma Control. Se sigue reintentando.`, "warn", 5000);
       }
     }
+    return { motivo: "procesado" };
   }, []);
   // Encola el día y trata de mandarlo ahora mismo.
   const encolarEnvioEC = (fecha, ingresos, gastos, dia) => {
@@ -1065,7 +1070,12 @@ function App() {
       _ts: Date.now()
     });
     guardarColaEC(cola);
-    procesarColaEC();
+    return procesarColaEC().then(r => {
+      const motivo = r && r.motivo;
+      if (motivo === "sin_codigo" || motivo === "sin_conexion") return motivo;
+      const sigue = leerColaEC().some(x => x.fecha === fecha && (x.dia || "") === (dia || ""));
+      return sigue ? "pendiente" : "ok";
+    }).catch(() => "pendiente");
   };
   // Lo usa el botón "Guardar planilla" (07-menu.js) para mandar a Emma Control
   // pasando por la cola, en vez de llamar a window.enviarAEmmaControl directo:
@@ -1707,6 +1717,7 @@ function App() {
       // Código de vinculación con Emma Control: si este equipo no lo tiene y la
       // nube sí, adoptarlo — así alcanza con vincular una sola vez, desde
       // cualquier dispositivo. Si acá ya hay uno cargado, NO se pisa.
+      if (typeof data.ecToken === "string") window._lcEcTokenNube = data.ecToken;
       if (data.ecToken && !localStorage.getItem('lc_ec_token')) {
         localStorage.setItem('lc_ec_token', data.ecToken);
         setEcToken(data.ecToken);
@@ -2131,7 +2142,10 @@ function App() {
       tombstones: overrides.tombstones || juntarTombstonesLocales(),
       // Código de vinculación con Emma Control: viaja para que valga en todos
       // los equipos, no sólo en el que lo cargó.
-      ecToken: overrides.ecToken !== undefined ? overrides.ecToken : localStorage.getItem('lc_ec_token') || '',
+      // Si este equipo no tiene código, se conserva el que ya está en la nube:
+      // antes mandaba '' y borraba el código para todos los equipos (15/12/2026).
+      // Solo "Desvincular" (override '') lo saca a propósito.
+      ecToken: overrides.ecToken !== undefined ? overrides.ecToken : localStorage.getItem('lc_ec_token') || window._lcEcTokenNube || '',
       mantVeh: overrides.mantVeh || mantVehActual,
       histPrecios: overrides.histPrecios || histPreciosActual,
       zonasReparto: overrides.zonasReparto || estadoRef.current.zonasReparto || {},

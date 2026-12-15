@@ -156,6 +156,21 @@ var firebaseConfig = {
       // siguen con el id viejo: cambiarles el id ahora haría que Emma Control
       // las importe de nuevo, duplicadas.
       window.LC_EC_CORTE_ID_DIA = '2026-12-13';
+      // ANULAR (15/12/2026): cuando un registro que ya se mandó queda en cero
+      // (por ejemplo, una venta en efectivo que se pasó a transferencia), antes
+      // se borraba el documento. Emma Control no se entera de un borrado y se
+      // quedaba con el monto viejo, contado dos veces. Ahora, si el documento
+      // existe, se lo marca como anulado (_anulado) y Emma Control lo saca. Si
+      // nunca existió, no se escribe nada. Devuelve una promesa con la lista de
+      // ids a anular; si no hay señal, falla y el día queda en la cola.
+      window._lcIdsExistentesEC = function(ref, ids){
+        return Promise.all(ids.map(function(id){
+          return ref.doc(id).get().then(function(d){ return d.exists && !(d.data()||{})._anulado ? id : null; });
+        })).then(function(r){ return r.filter(Boolean); });
+      };
+      window._lcAnuladoEC = function(id, fecha){
+        return { id: id, _anulado: true, monto: 0, fecha: fecha || '', tipo: 'ingreso', desc: 'La Catalina — registro anulado', _origen: 'la_catalina', _ts: Date.now() };
+      };
       window.enviarAEmmaControl = function(token, fecha, ingresos, gastos, dia){
         if(!token || !window.dbEC) return Promise.resolve(false);
         var ref = window.dbEC.collection('integraciones').doc(token).collection('movs');
@@ -170,6 +185,7 @@ var firebaseConfig = {
         var ingEfId = 'lc_ing_ef_' + fechaId;
         var ingTrId = 'lc_ing_tr_' + fechaId;
         var base = { tipo:'ingreso', ent:'negocio', cat:'La Catalina', fecha:fecha, _origen:'la_catalina', _ts:Date.now() };
+        var aCero = [];
         if(ingresos.efectivo > 0){
           batch.set(ref.doc(ingEfId), Object.assign({}, base, {
             id: ingEfId,
@@ -177,7 +193,7 @@ var firebaseConfig = {
             monto: ingresos.efectivo,
             metodo: 'efectivo',
           }));
-        } else { batch.delete(ref.doc(ingEfId)); } // quedó en cero: no dejar el registro viejo
+        } else { aCero.push(ingEfId); } // quedó en cero: se anula abajo si ya existía
         if(ingresos.transferencia > 0){
           batch.set(ref.doc(ingTrId), Object.assign({}, base, {
             id: ingTrId,
@@ -185,7 +201,7 @@ var firebaseConfig = {
             monto: ingresos.transferencia,
             metodo: 'transferencia',
           }));
-        } else { batch.delete(ref.doc(ingTrId)); }
+        } else { aCero.push(ingTrId); }
         // Limpiar el registro del formato viejo (un solo ingreso por día); si no,
         // el día quedaría contado dos veces en Emma Control.
         if(!sufDia) batch.delete(ref.doc('lc_ing_' + fechaId));
@@ -212,7 +228,10 @@ var firebaseConfig = {
         // nunca, porque el día ya quedaba marcado como enviado.
         // Los ids son fijos por fecha (lc_ing_<fecha> / lc_gas_<fecha>_<i>), así
         // que reenviar el mismo día SOBREESCRIBE, nunca duplica: es seguro reintentar.
-        return batch.commit().then(function(){
+        return window._lcIdsExistentesEC(ref, aCero).then(function(existen){
+          existen.forEach(function(id){ batch.set(ref.doc(id), window._lcAnuladoEC(id, fecha)); });
+          return batch.commit();
+        }).then(function(){
           console.log('✅ Datos enviados a Emma Control:', fecha);
           return true;
         }).catch(function(e){
@@ -234,7 +253,11 @@ var firebaseConfig = {
         var monto = Math.round(Number(c.monto) || 0);
         var op;
         if(c.borrar || monto <= 0){
-          op = ref.doc(docId).delete();
+          // Se anula (si existe) en vez de borrar, para que Emma Control lo saque.
+          op = window._lcIdsExistentesEC(ref, [docId]).then(function(existen){
+            if(!existen.length) return null;
+            return ref.doc(docId).set(window._lcAnuladoEC(docId, c.fecha));
+          });
         } else {
           var esTr = c.metodo === 'transferencia';
           var montoEC = esTr ? monto - Math.round(monto * 0.025) : monto;

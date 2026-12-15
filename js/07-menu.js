@@ -3141,45 +3141,125 @@ function PlanillaDelDia({
   // Manda a Emma Control los ingresos (efectivo y transferencia por separado) y los gastos confirmados del día.
   // Se llama al guardar la planilla Y automáticamente al cerrar el día. Los ids son fijos por fecha, así que
   // reenviar sobrescribe y nunca duplica; si falla (sin señal, cuota) queda en la cola con reintento.
-  const enviarIngresosAControl = () => {
-    // Si no llega el código por props, se toma el guardado en este equipo
-    // (15/12/2026: el código no llegaba a esta pantalla y nunca se enviaba nada).
-    let tokenEC = ecToken;
-    if (!tokenEC) {
-      try {
-        tokenEC = localStorage.getItem("lc_ec_token") || "";
-      } catch {
-        tokenEC = "";
-      }
-    }
-    if (!(tokenEC && (window._lcEncolarEC || window.enviarAEmmaControl))) return;
+  // Arma lo que va a Emma Control con los números de esta planilla:
+  // efectivo en mano (ya descontado el llenado), transferencia neta (-2,5%) y
+  // los gastos confirmados. Los cobros cargados fuera de la ruta (`_ecAparte`,
+  // desde 13/12/2026) la planilla los sigue mostrando, pero Emma Control ya los
+  // recibe uno por uno (14-app.js), así que acá se descuentan para no
+  // contarlos dos veces.
+  const armarEnvioEC = () => {
+    const montoV = v => (v.pagadoNum != null ? v.pagadoNum : v.neto) || 0;
+    const aparteEf = lista => lista.filter(v => v._ecAparte && v.pago === "contado").reduce((a, v) => a + montoV(v), 0);
+    const aparteTr = lista => lista.filter(v => v._ecAparte && v.pago === "transferencia").reduce((a, v) => a + montoV(v), 0);
+    const trPropia = cobTransBruto - aparteTr(todasVentasDia);
+    const trExtra = extraTrans - aparteTr(ventasExtraDia);
+    const efectivoNeto = Math.round(cobEfectivoConExtra - aparteEf(todasVentasDia) - aparteEf(ventasExtraDia) - totalVentaLlenar);
+    const transferenciaNeta = Math.round(trPropia - Math.round(trPropia * 0.025) + trExtra - Math.round(trExtra * 0.025));
+    const gastosData = (datos.gastos || []).filter(g => g.confirmado && Number(g.monto) > 0).map(g => ({
+      desc: g.desc || 'Gasto reparto',
+      monto: Number(g.monto),
+      cat: g.cat || 'Otros',
+      metodo: g.metodo || 'efectivo'
+    }));
+    const ingresosEC = {
+      total: efectivoNeto + transferenciaNeta,
+      efectivo: efectivoNeto,
+      transferencia: transferenciaNeta
+    };
+    const firma = JSON.stringify([efectivoNeto, transferenciaNeta, gastosData.map(g => [g.desc, g.monto, g.cat, g.metodo])]);
+    return { ingresosEC, gastosData, efectivoNeto, transferenciaNeta, firma };
+  };
+  // Lo último que se mandó a Emma Control de cada planilla (fecha_día), en
+  // este equipo. Sirve para darse cuenta de que la planilla cambió después de
+  // mandarla (por ejemplo, una venta fiada que se editó a transferencia) y
+  // volver a mandarla sola. 15/12/2026.
+  const EC_FIRMAS_KEY = "lc_ec_planilla_firmas_v1";
+  const claveFirmaEC = `${fecha}_${dia}`;
+  const leerFirmasEC = () => {
     try {
-      // Cobros cargados fuera de la ruta (`_ecAparte`, desde 13/12/2026): la
-      // planilla los sigue mostrando, pero Emma Control ya los recibe uno por
-      // uno (14-app.js), así que acá se descuentan para no contarlos dos veces.
-      const montoV = v => (v.pagadoNum != null ? v.pagadoNum : v.neto) || 0;
-      const aparteEf = lista => lista.filter(v => v._ecAparte && v.pago === "contado").reduce((a, v) => a + montoV(v), 0);
-      const aparteTr = lista => lista.filter(v => v._ecAparte && v.pago === "transferencia").reduce((a, v) => a + montoV(v), 0);
-      const trPropia = cobTransBruto - aparteTr(todasVentasDia);
-      const trExtra = extraTrans - aparteTr(ventasExtraDia);
-      const efectivoNeto = Math.round(cobEfectivoConExtra - aparteEf(todasVentasDia) - aparteEf(ventasExtraDia) - totalVentaLlenar);
-      const transferenciaNeta = Math.round(trPropia - Math.round(trPropia * 0.025) + trExtra - Math.round(trExtra * 0.025));
-      const gastosData = (datos.gastos || []).filter(g => g.confirmado && Number(g.monto) > 0).map(g => ({
-        desc: g.desc || 'Gasto reparto',
-        monto: Number(g.monto),
-        cat: g.cat || 'Otros',
-        metodo: g.metodo || 'efectivo'
-      }));
-      const ingresosEC = {
-        total: efectivoNeto + transferenciaNeta,
-        efectivo: efectivoNeto,
-        transferencia: transferenciaNeta
-      };
-      if (window._lcEncolarEC) window._lcEncolarEC(fecha, ingresosEC, gastosData, dia);else window.enviarAEmmaControl(tokenEC, fecha, ingresosEC, gastosData, dia);
-    } catch (e) {
-      console.error('Envío a Emma Control:', e);
+      const m = JSON.parse(localStorage.getItem(EC_FIRMAS_KEY) || "{}");
+      return m && typeof m === "object" ? m : {};
+    } catch {
+      return {};
     }
   };
+  const guardarFirmaEC = firma => {
+    try {
+      const m = leerFirmasEC();
+      m[claveFirmaEC] = firma;
+      // Quedarse con las últimas 90 planillas.
+      const claves = Object.keys(m);
+      if (claves.length > 90) claves.sort((x, y) => String(x.split("_").pop()).localeCompare(String(y.split("_").pop()))).slice(0, claves.length - 90).forEach(k => delete m[k]);
+      localStorage.setItem(EC_FIRMAS_KEY, JSON.stringify(m));
+    } catch {}
+  };
+  // aviso: true cuando lo pide el botón "Guardar planilla" o el cierre ->
+  // muestra un cartel con el resultado (enviado / sin código / pendiente).
+  // modo "actualizada": reenvío solo porque la planilla cambió. 15/12/2026.
+  const enviarIngresosAControl = (aviso, modo) => {
+    const avisar = (msg, tipo) => {
+      if (aviso && window.lcToast) window.lcToast(msg, tipo, 6000);
+    };
+    // Si no llega el código por props, se toma el guardado en este equipo, o el
+    // de la nube (15/12/2026: el código no llegaba a esta pantalla y nunca se
+    // enviaba nada).
+    let tokenEC = ecToken;
+    try {
+      if (!tokenEC) tokenEC = localStorage.getItem("lc_ec_token") || "";
+      if (!tokenEC && window._lcEcTokenNube) {
+        tokenEC = window._lcEcTokenNube;
+        localStorage.setItem("lc_ec_token", tokenEC);
+      }
+    } catch {}
+    if (!tokenEC) {
+      avisar("⚠️ Planilla guardada, pero este equipo no tiene el código de Emma Control. Cargalo en Config → Vincular con Emma Control.", "warn");
+      return;
+    }
+    if (!(window._lcEncolarEC || window.enviarAEmmaControl)) {
+      avisar("⚠️ Planilla guardada. No se pudo conectar con Emma Control; probá de nuevo en un rato.", "warn");
+      return;
+    }
+    try {
+      const { ingresosEC, gastosData, efectivoNeto, transferenciaNeta, firma } = armarEnvioEC();
+      const envio = window._lcEncolarEC ? window._lcEncolarEC(fecha, ingresosEC, gastosData, dia) : window.enviarAEmmaControl(tokenEC, fecha, ingresosEC, gastosData, dia).then(ok => ok ? "ok" : "pendiente");
+      const resumen = `efectivo ${fmt(efectivoNeto)} · transf. ${fmt(transferenciaNeta)}` + (gastosData.length ? ` · ${gastosData.length} gasto(s)` : "");
+      const titulo = modo === "actualizada" ? `✅ Planilla del ${dia} actualizada en Emma Control` : "✅ Planilla enviada a Emma Control";
+      Promise.resolve(envio).then(r => {
+        if (r === "sin_codigo") {
+          avisar("⚠️ Planilla guardada, pero este equipo no tiene el código de Emma Control. Cargalo en Config → Vincular con Emma Control.", "warn");
+          return;
+        }
+        // Enviado o en la cola (se reintenta solo): queda anotado.
+        guardarFirmaEC(firma);
+        if (r === "ok") avisar(`${titulo} (${resumen}). En Emma Control tocá 🔄.`, "ok");
+        else avisar("⏳ Planilla guardada. Sin conexión con Emma Control: queda pendiente y se manda sola cuando haya señal.", "warn");
+      }).catch(() => avisar("⏳ Planilla guardada. Queda pendiente para Emma Control y se reintenta sola.", "warn"));
+    } catch (e) {
+      console.error('Envío a Emma Control:', e);
+      avisar("⚠️ Planilla guardada, pero hubo un error al armar el envío a Emma Control.", "warn");
+    }
+  };
+  // Si esta planilla ya se mandó a Emma Control desde este equipo y ahora los
+  // números son otros (se editó una venta: fiado → transferencia, un monto, un
+  // gasto), se vuelve a mandar sola. Los ids son fijos, así que reemplaza lo
+  // anterior y no duplica. Espera 1,5 s sin cambios antes de mandar.
+  const ultimoIntentoECRef = React.useRef("");
+  React.useEffect(() => {
+    const previa = leerFirmasEC()[claveFirmaEC];
+    if (previa == null) return;
+    let actual;
+    try {
+      actual = armarEnvioEC().firma;
+    } catch {
+      return;
+    }
+    if (actual === previa || actual === ultimoIntentoECRef.current) return;
+    const t = setTimeout(() => {
+      ultimoIntentoECRef.current = actual;
+      enviarIngresosAControl(true, "actualizada");
+    }, 1500);
+    return () => clearTimeout(t);
+  });
   const confirmarCierre = () => {
     if (enviandoCierre) return;
     // Bloquear el botón de inmediato: sin este freno, un doble-toque podía
@@ -3238,7 +3318,7 @@ function PlanillaDelDia({
       _cierreDiffs: Object.keys(diffs).length > 0 ? diffs : null
     });
     // Cierre confirmado: los ingresos del día pasan solos a Emma Control (sin tener que tocar «Guardar planilla»).
-    enviarIngresosAControl();
+    enviarIngresosAControl(true);
     setMostrarCierre(false);
     setMostrarConfirmDeposito(false);
   };
@@ -4795,7 +4875,7 @@ function PlanillaDelDia({
       // registro anterior en vez de duplicar. El efectivo y la transferencia
       // van como DOS registros separados, cada uno con su método, para que Emma
       // Control impute bien cada forma de cobro.
-      enviarIngresosAControl();
+      enviarIngresosAControl(true);
       onGuardar({...datos, efectivo: String(Math.round(cobEfectivo)), fiado: String(Math.round(cobFiado)), retenciones: String(cobTransDesc)});
     }
   }, "Guardar planilla"), !yaCerrado ? /*#__PURE__*/React.createElement("button", {
