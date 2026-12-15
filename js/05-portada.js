@@ -18,7 +18,7 @@ function Portada({
     }
   }, /*#__PURE__*/React.createElement("img", {
     // Logo LC con relieve (pedido 2026-12-15: reemplaza a la gota 💧).
-    src: "img/lc-marca.png",
+    src: "img/lc-logo.png",
     alt: "La Catalina",
     style: {
       width: 190,
