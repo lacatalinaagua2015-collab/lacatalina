@@ -1,6 +1,6 @@
 // ── La Catalina · Service Worker ─────────────────────────────────────────────
 // Cache offline + notificaciones push.
-const CACHE = 'lc-v243';
+const CACHE = 'lc-v244';
 const ASSETS = [
   'https://unpkg.com/react@18/umd/react.production.min.js',
   'https://unpkg.com/react-dom@18/umd/react-dom.production.min.js',
@@ -84,12 +84,51 @@ self.addEventListener('fetch', e => {
     })
   );
 });
+// ── Notificaciones ──────────────────────────────────────────────────────────
+// 2026-12-15: el aviso llegaba mostrando sólo "🚚 La Catalina" y sin texto.
+// Causa: el enviador (scripts/enviar-notif.js) manda un mensaje de datos de
+// Firebase Cloud Messaging, y FCM NO entrega {title, body} sueltos: los mete
+// adentro de un sobre → {"data": {title, body, ...}, "from": "...",
+// "fcmMessageId": "..."}. Este handler leía data.title en el nivel de arriba,
+// no lo encontraba y caía siempre al título de respaldo. Ahora se desenvuelve
+// el sobre (y se acepta también el formato "notification" o el plano viejo).
+//
+// "abrir" dice a qué pantalla lleva el aviso al tocarlo (ver abrirDesdeAvisoLC
+// en js/14-app.js): agenda | transferencias | vehiculo | planilla:<Día>.
+function leerAvisoLC(e) {
+  let raw = {};
+  try {
+    raw = e.data ? e.data.json() : {};
+  } catch (err) {
+    try { raw = { body: e.data ? e.data.text() : '' }; } catch (_) {}
+  }
+  const d = (raw && typeof raw.data === 'object' && raw.data) || {};
+  const n = (raw && typeof raw.notification === 'object' && raw.notification) || {};
+  const val = k => d[k] != null && d[k] !== '' ? d[k] : (n[k] != null && n[k] !== '' ? n[k] : raw[k]);
+  return {
+    title: val('title'),
+    body: val('body'),
+    tag: val('tag'),
+    abrir: val('abrir'),
+    requireInteraction: val('requireInteraction'),
+  };
+}
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const abrir = (e.notification.data && e.notification.data.abrir) || '';
+  const url = new URL('./', self.registration.scope);
+  if (abrir) url.searchParams.set('abrir', abrir);
   e.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cls => {
-      for (const c of cls) { if (c.url && 'focus' in c) return c.focus(); }
-      if (clients.openWindow) return clients.openWindow('./');
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async cls => {
+      // App ya abierta: se le avisa a qué pantalla ir y se la trae al frente.
+      for (const c of cls) {
+        if (c.url && c.url.startsWith(self.registration.scope) && 'focus' in c) {
+          if (abrir) c.postMessage({ tipo: 'lc-abrir', abrir });
+          return c.focus();
+        }
+      }
+      // App cerrada: se abre directo con ?abrir=… (la app lo lee al arrancar).
+      if (clients.openWindow) return clients.openWindow(url.href);
     })
   );
 });
@@ -98,28 +137,25 @@ self.addEventListener('push', e => {
   // igual queda una promesa que el navegador puede esperar (nunca se pierde
   // el evento en silencio).
   e.waitUntil((async () => {
-    let data = {};
-    try {
-      data = e.data ? e.data.json() : {};
-    } catch (err) {
-      try { data = { body: e.data ? e.data.text() : '' }; } catch (_) {}
-    }
-    const title = data.title || '🚚 La Catalina';
+    const a = leerAvisoLC(e);
+    const title = a.title || '🚚 La Catalina';
     const opts = {
-      body: data.body || '',
-      icon: data.icon || './icon-192.png',
-      badge: './icon-192.png',
-      tag: data.tag || 'reparto',
-      // El enviador manda un mensaje de datos de FCM, y ahí todos los
-      // valores llegan como string — por eso se compara también contra
-      // la palabra 'false', no solo el booleano.
-      requireInteraction: data.requireInteraction !== false && data.requireInteraction !== 'false',
-      data: { url: './' },
+      body: a.body || 'Tocá para ver el aviso.',
+      icon: './icons/icon-192.png',
+      // Ícono chico de la barra de estado (Android lo pinta de un solo color:
+      // tiene que ser una silueta blanca sobre transparente; si falta, Android
+      // pone una campanita genérica).
+      badge: './icons/badge-96.png',
+      tag: a.tag || 'reparto',
+      // FCM manda todos los valores como string — por eso se compara también
+      // contra la palabra 'false', no solo el booleano.
+      requireInteraction: a.requireInteraction !== false && a.requireInteraction !== 'false',
+      data: { abrir: a.abrir || '' },
     };
     try {
       await self.registration.showNotification(title, opts);
     } catch (err) {
-      try { await self.registration.showNotification('🚚 La Catalina', { body: 'Tenés un aviso nuevo.' }); } catch (_) {}
+      try { await self.registration.showNotification(title, { body: opts.body, data: opts.data }); } catch (_) {}
     }
   })());
 });

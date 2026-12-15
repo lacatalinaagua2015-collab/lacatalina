@@ -61,6 +61,9 @@ async function enviarATodos(subsMap, payload) {
     body: String(payload.body || ''),
     tag: String(payload.tag || 'reparto'),
     requireInteraction: String(payload.requireInteraction !== false),
+    // A qué pantalla lleva el aviso al tocarlo (sw.js → js/14-app.js,
+    // abrirDesdeAvisoLC): agenda | transferencias | vehiculo | planilla:<Día>.
+    abrir: String(payload.abrir || ''),
   };
   for (const [deviceId, info] of entries) {
     const token = info && info.token;
@@ -116,7 +119,7 @@ async function checkRecordatorios(subs, log) {
 
     await enviarATodos(subs, {
       title: r.tipo === 'cobro' ? '💰 Recordatorio de cobro' : '🏠 Recordatorio de visita',
-      body: cuerpo, tag: clave, requireInteraction: true,
+      body: cuerpo, tag: clave, requireInteraction: true, abrir: 'agenda',
     });
     log[clave] = Date.now();
     cambio = true;
@@ -149,7 +152,7 @@ async function checkCierre(subs, cfg, log) {
       await enviarATodos(subs, {
         title: '📋 Cierre del día pendiente',
         body: `Son las ${horaAviso}. Todavía no cerraste la planilla de ${dia}.`,
-        tag: clave, requireInteraction: false,
+        tag: clave, requireInteraction: false, abrir: 'planilla:' + dia,
       });
       log[clave] = Date.now(); cambio = true;
     }
@@ -160,8 +163,8 @@ async function checkCierre(subs, cfg, log) {
     if (!log[clave]) {
       await enviarATodos(subs, {
         title: '⏰ Son las 20:00 hs — La Catalina',
-        body: 'Hora de cerrar la planilla. Los pendientes quedarán como no visitados.',
-        tag: clave, requireInteraction: true,
+        body: `Hora de cerrar la planilla de ${dia}. Los pendientes quedarán como no visitados.`,
+        tag: clave, requireInteraction: true, abrir: 'planilla:' + dia,
       });
       log[clave] = Date.now(); cambio = true;
     }
@@ -197,7 +200,7 @@ async function checkTransferencias(subs, cfg, log) {
   await enviarATodos(subs, {
     title: '💳 Transferencias sin confirmar',
     body: `Tenés ${pendientes} transferencia${pendientes > 1 ? 's' : ''} pendiente${pendientes > 1 ? 's' : ''} de hoy.`,
-    tag: clave, requireInteraction: true,
+    tag: clave, requireInteraction: true, abrir: 'transferencias',
   });
   log[clave] = Date.now();
   return true;
@@ -228,7 +231,7 @@ async function checkMantenimiento(subs, cfg, log) {
     await enviarATodos(subs, {
       title: '🔧 Vencimiento de mantenimiento',
       body: `${tipo} vence ${cuando}${m.descripcion ? ' — ' + m.descripcion : ''}.`,
-      tag: clave, requireInteraction: false,
+      tag: clave, requireInteraction: false, abrir: 'vehiculo',
     });
     log[clave] = Date.now(); cambio = true;
   }

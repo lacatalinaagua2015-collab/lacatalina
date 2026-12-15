@@ -2683,6 +2683,62 @@ function App() {
     window.addEventListener('popstate', handler);
     return () => window.removeEventListener('popstate', handler);
   }, []);
+
+  // ── Tocar una notificación lleva a lo que avisa (2026-12-15) ─────────
+  // El aviso trae "abrir" (lo pone scripts/enviar-notif.js). sw.js lo pasa:
+  //  · app ya abierta → postMessage {tipo:'lc-abrir', abrir}
+  //  · app cerrada    → la abre con ?abrir=… en la URL
+  // Se navega con setPantalla directo (no con irA): irA mira diaActual del
+  // momento en que se montó este efecto y, recién elegido el día, mandaría
+  // al menú en vez de a la planilla.
+  const abrirDesdeAvisoLC = abrir => {
+    if (!abrir) return;
+    const ir = p => {
+      setPantalla(p);
+      window.scrollTo(0, 0);
+      try {
+        window.history.pushState({ pantalla: p }, '', `#${p}`);
+      } catch (e) {}
+    };
+    if (abrir === "agenda") return ir("agenda");
+    if (abrir === "transferencias") {
+      setMostrarTransferencias(true);
+      return ir("menu");
+    }
+    if (abrir === "vehiculo") {
+      setTabConfig("vehiculo");
+      return ir("config");
+    }
+    if (abrir.startsWith("planilla:")) {
+      const d = abrir.slice("planilla:".length);
+      if (DIAS.includes(d)) {
+        setDiaActual(d);
+        return ir("selectorFechaPlanilla");
+      }
+    }
+    ir("menu");
+  };
+  const abrirDesdeAvisoRef = React.useRef(abrirDesdeAvisoLC);
+  abrirDesdeAvisoRef.current = abrirDesdeAvisoLC;
+  React.useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const abrir = params.get("abrir");
+      if (abrir) {
+        // Se limpia ?abrir= de la URL para que una recarga no repita el salto.
+        params.delete("abrir");
+        const resto = params.toString();
+        window.history.replaceState(window.history.state, '', window.location.pathname + (resto ? "?" + resto : "") + window.location.hash);
+        abrirDesdeAvisoRef.current(abrir);
+      }
+    } catch (e) {}
+    if (!("serviceWorker" in navigator)) return;
+    const onMsg = e => {
+      if (e.data && e.data.tipo === "lc-abrir") abrirDesdeAvisoRef.current(e.data.abrir);
+    };
+    navigator.serviceWorker.addEventListener("message", onMsg);
+    return () => navigator.serviceWorker.removeEventListener("message", onMsg);
+  }, []);
   const updateCliente = (id, cambios) => {
     const antes = clientes.find(c => c.id === id);
     saveClientes(prev => prev.map(c => c.id === id ? {
