@@ -4257,6 +4257,10 @@ function App() {
     clientes: clientes,
     planilla: planillas[`${diaActual}_${fechaActual}`] || planillaDiaVacia(),
     planillasPorDiaFecha: planillas,
+    // Código de vínculo con Emma Control. Faltaba acá (15/12/2026): sin él,
+    // "Guardar planilla" y el cierre del día no mandaban NADA a Emma Control
+    // (solo llegaban los cobros fuera del día, que salen por otro camino).
+    ecToken: ecToken,
     productos: productos,
     stock: stockNorm,
     setStock: setStock,

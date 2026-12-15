@@ -3142,7 +3142,17 @@ function PlanillaDelDia({
   // Se llama al guardar la planilla Y automáticamente al cerrar el día. Los ids son fijos por fecha, así que
   // reenviar sobrescribe y nunca duplica; si falla (sin señal, cuota) queda en la cola con reintento.
   const enviarIngresosAControl = () => {
-    if (!(ecToken && (window._lcEncolarEC || window.enviarAEmmaControl))) return;
+    // Si no llega el código por props, se toma el guardado en este equipo
+    // (15/12/2026: el código no llegaba a esta pantalla y nunca se enviaba nada).
+    let tokenEC = ecToken;
+    if (!tokenEC) {
+      try {
+        tokenEC = localStorage.getItem("lc_ec_token") || "";
+      } catch {
+        tokenEC = "";
+      }
+    }
+    if (!(tokenEC && (window._lcEncolarEC || window.enviarAEmmaControl))) return;
     try {
       // Cobros cargados fuera de la ruta (`_ecAparte`, desde 13/12/2026): la
       // planilla los sigue mostrando, pero Emma Control ya los recibe uno por
@@ -3165,7 +3175,7 @@ function PlanillaDelDia({
         efectivo: efectivoNeto,
         transferencia: transferenciaNeta
       };
-      if (window._lcEncolarEC) window._lcEncolarEC(fecha, ingresosEC, gastosData, dia);else window.enviarAEmmaControl(ecToken, fecha, ingresosEC, gastosData, dia);
+      if (window._lcEncolarEC) window._lcEncolarEC(fecha, ingresosEC, gastosData, dia);else window.enviarAEmmaControl(tokenEC, fecha, ingresosEC, gastosData, dia);
     } catch (e) {
       console.error('Envío a Emma Control:', e);
     }
