@@ -53,7 +53,7 @@ function Portada({
   }, "Ingresar"), typeof window !== "undefined" && window.matchMedia && !window.matchMedia("(display-mode: standalone)").matches && /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12,
-      color: "var(--color-text-tertiary)",
+      color: "var(--color-text-secondary)",
       textAlign: "center",
       lineHeight: 1.6,
       marginTop: 4,
