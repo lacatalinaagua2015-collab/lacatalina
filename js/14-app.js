@@ -2614,6 +2614,21 @@ function App() {
   };
   window._lcIrA = irA;
 
+  // 2026-12-19: pedido de Guillermo — cuando no hay ninguna ruta activa
+  // (diaActual vacío) y se registra una venta puntual (agenda, deudores,
+  // dormidos, dispenser, gestión, voz), antes se usaba el día PROPIO del
+  // cliente como "día" de esa venta — así, atender un viernes a un cliente
+  // de "Lunes" guardaba "Lunes_2026-12-19" (el día no coincide con la
+  // fecha real). Ahora se usa el día de HOY (según el calendario del
+  // celular) si hoy es un día de reparto real; si hoy es un día sin
+  // reparto (sábado/domingo, fuera de DIAS), se sigue usando el día del
+  // cliente como antes, porque no hay "día de hoy" real para usar.
+  const NOMBRES_DIA_SEMANA_LC = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+  const diaDeHoyOCliente = diaCliente => {
+    const hoy = NOMBRES_DIA_SEMANA_LC[new Date().getDay()];
+    return DIAS.includes(hoy) ? hoy : diaCliente;
+  };
+
   // ── Jarvis LC (botón de voz) ──────────────────────────────────────
   // Nunca toca plata/envases/stock: solo navega, o deja cosas armadas
   // para que la persona las confirme a mano.
@@ -2629,11 +2644,11 @@ function App() {
     // se volviera a entrar a Jueves a mano. Eso dejó planillas fantasma de
     // días que nunca se trabajaron de verdad. Ahora: si ya hay una ruta
     // activa, la venta puntual se suma a ESA ruta (día en que se atendió
-    // de verdad) — sólo se usa el día del cliente como último recurso, si
-    // no había ninguna ruta abierta.
+    // de verdad) — si no había ninguna ruta abierta, se usa el día de HOY
+    // (ver diaDeHoyOCliente arriba).
     const hoyKey = new Date().toLocaleDateString("en-CA");
     if (fechaActual !== hoyKey) setFechaActual(hoyKey);
-    if (!diaActual) setDiaActual(c.dia);
+    if (!diaActual) setDiaActual(diaDeHoyOCliente(c.dia));
     // Venta disparada por voz: visita puntual, no forma parte del
     // recorrido diario — al guardar, vuelve al menú.
     setVolverVentaA("menu");
@@ -4227,8 +4242,9 @@ function App() {
       // deudor en vez de al día que de verdad se estaba trabajando. Ahora
       // sólo se usa "d" si no había ninguna ruta activa — ver el día del
       // cliente queda igual, sólo que ya no corre el riesgo de "robarse"
-      // el día activo.
-      if (!diaActual) setDiaActual(d);
+      // el día activo. Si no hay ruta activa, se prioriza el día de HOY
+      // sobre el día propio del deudor (ver diaDeHoyOCliente).
+      if (!diaActual) setDiaActual(diaDeHoyOCliente(d));
       setClienteId(c.id);
       setOrigenDetalle("menu");
       irA("detalleCliente");
@@ -4634,9 +4650,9 @@ function App() {
         // ("Últimos días" mostraba Miércoles con 1 visita fechada jueves,
         // sin que nadie tocara esa planilla). Ahora: si ya hay una ruta
         // activa, la venta puntual se suma a ESA ruta (el día en que se
-        // atendió de verdad) — el día del cliente sólo se usa si no había
-        // ninguna ruta abierta.
-        if (!diaActual) setDiaActual(cliente.dia);
+        // atendió de verdad) — si no había ninguna ruta abierta, se usa el
+        // día de HOY antes que el día propio del cliente (diaDeHoyOCliente).
+        if (!diaActual) setDiaActual(diaDeHoyOCliente(cliente.dia));
         if (fechaActual !== hoyKey) setFechaActual(hoyKey);
       }
       irA("venta");
@@ -5019,11 +5035,11 @@ function App() {
       // Visita puntual desde Gestión: mismo criterio que detalleCliente (ver
       // comentario ahí, raíz del bug reportado 2026-10-17) — si ya hay una
       // ruta activa, la venta se suma a ESA ruta (no pisa diaActual con el
-      // día del cliente); el día del cliente sólo se usa si no había
-      // ninguna ruta abierta. La fecha siempre es hoy.
+      // día del cliente); si no había ninguna ruta abierta, se usa el día
+      // de HOY (diaDeHoyOCliente). La fecha siempre es hoy.
       const hoyKey = new Date().toLocaleDateString("en-CA");
       if (fechaActual !== hoyKey) setFechaActual(hoyKey);
-      if (!diaActual) setDiaActual(c.dia);
+      if (!diaActual) setDiaActual(diaDeHoyOCliente(c.dia));
       // Visita puntual desde Gestión (no forma parte del recorrido diario):
       // al guardar, vuelve directo acá — no auto-avanza por la ruta.
       setVolverVentaA("gestionClientes");
@@ -5108,9 +5124,10 @@ function App() {
     onSeleccionarCliente: c => {
       // Resumen no exige haber elegido un día de reparto (a diferencia de
       // Clientes/Planilla), pero detalleCliente sí lo necesita para
-      // navegar — si no hay uno activo, tomamos el día del cliente elegido
-      // (mismo patrón que se usa desde Gestión/Agenda, ver línea ~3371).
-      if (!diaActual) setDiaActual(c.dia);
+      // navegar — si no hay uno activo, se usa el día de HOY antes que el
+      // día propio del cliente (mismo patrón que Gestión/Agenda, ver
+      // diaDeHoyOCliente).
+      if (!diaActual) setDiaActual(diaDeHoyOCliente(c.dia));
       setClienteId(c.id);
       setOrigenDetalle("resumen");
       irA("detalleCliente");
@@ -5207,8 +5224,9 @@ function App() {
     onSeleccionar: c => {
       setClienteId(c.id);
       // Mismo criterio que onVerDeudor (ver comentario ahí) — no pisar una
-      // ruta activa con el día de este cliente.
-      if (!diaActual) setDiaActual(c.dia);
+      // ruta activa con el día de este cliente; si no hay ruta activa, se
+      // usa el día de HOY (diaDeHoyOCliente).
+      if (!diaActual) setDiaActual(diaDeHoyOCliente(c.dia));
       setOrigenDetalle("dormidos");
       irA("detalleCliente");
     },
@@ -5231,7 +5249,9 @@ function App() {
     onVolver: () => irA("menu"),
     onSeleccionar: c => {
       setClienteId(c.id);
-      if (!diaActual) setDiaActual(c.dia);
+      // Si no hay ruta activa, se usa el día de HOY antes que el día
+      // propio del cliente (diaDeHoyOCliente, mismo criterio que arriba).
+      if (!diaActual) setDiaActual(diaDeHoyOCliente(c.dia));
       setOrigenDetalle("dispenser");
       irA("detalleCliente");
     },
