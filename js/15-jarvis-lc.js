@@ -196,12 +196,31 @@
     const [escuchando, setEscuchando] = React.useState(false);
     const [mensaje, setMensaje] = React.useState(null); // { texto, tipo: 'ok'|'error'|'info' }
     const soportado = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    // 2026-12-17: el reconocimiento de voz a veces no avisa que terminó
+    // (se bloquea la pantalla, se cambia de app, el micrófono queda
+    // ocupado) y el botón quedaba en rojo para siempre — y tocarlo de
+    // nuevo no hacía nada, porque "escuchar" se cortaba solo si ya estaba
+    // escuchando. recognRef guarda el reconocimiento activo (para poder
+    // cancelarlo) y vencimientoRef, el aviso de seguridad que lo destraba
+    // solo si nunca llega onend/onerror.
+    const recognRef = React.useRef(null);
+    const vencimientoRef = React.useRef(null);
 
     React.useEffect(() => {
       if (!mensaje) return;
       const t = setTimeout(() => setMensaje(null), 6500);
       return () => clearTimeout(t);
     }, [mensaje]);
+
+    // Si el botón se desmonta (p.ej. al volver a "portada") mientras seguía
+    // escuchando, se cancela el reconocimiento en vez de dejarlo colgado
+    // usando el micrófono de fondo.
+    React.useEffect(() => {
+      return () => {
+        if (vencimientoRef.current) clearTimeout(vencimientoRef.current);
+        if (recognRef.current) { try { recognRef.current.abort(); } catch (e) {} }
+      };
+    }, []);
 
     function hablar(texto) {
       try {
@@ -278,28 +297,57 @@
       }
     }
 
+    // Apaga todo lo de la escucha en curso (temporizador de seguridad +
+    // referencia al reconocimiento) y vuelve el botón a mic 🎙️. Se usa
+    // tanto cuando termina solo (onresult/onerror/onend) como cuando se
+    // cancela a mano o por el aviso de seguridad.
+    function detenerEscucha() {
+      if (vencimientoRef.current) { clearTimeout(vencimientoRef.current); vencimientoRef.current = null; }
+      recognRef.current = null;
+      setEscuchando(false);
+    }
+
     function escuchar() {
       if (!soportado) {
         setMensaje({ texto: "Tu navegador no soporta dictado por voz. Probá con Chrome.", tipo: "error" });
         return;
       }
-      if (escuchando) return;
+      // Antes, tocar el botón mientras ya estaba escuchando no hacía nada
+      // — si el reconocimiento se quedaba colgado (pantalla bloqueada,
+      // cambio de app, mic ocupado) el botón quedaba trabado en rojo para
+      // siempre. Ahora un segundo toque lo CANCELA.
+      if (escuchando) {
+        try { recognRef.current && recognRef.current.abort(); } catch (e) {}
+        detenerEscucha();
+        setMensaje({ texto: "Cancelado.", tipo: "info" });
+        return;
+      }
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       const r = new SR();
       r.lang = "es-AR";
       r.continuous = false;
       r.interimResults = false;
       r.maxAlternatives = 1;
-      r.onresult = ev => procesar(ev.results[0][0].transcript);
-      r.onerror = () => setEscuchando(false);
-      r.onend = () => setEscuchando(false);
+      r.onresult = ev => { detenerEscucha(); procesar(ev.results[0][0].transcript); };
+      r.onerror = () => detenerEscucha();
+      r.onend = () => detenerEscucha();
+      recognRef.current = r;
       setMensaje(null);
       setEscuchando(true);
       try {
         r.start();
       } catch (e) {
-        setEscuchando(false);
+        detenerEscucha();
+        return;
       }
+      // Red de seguridad: si por lo que sea nunca llega onresult/onerror/
+      // onend (el caso que dejaba el botón trabado), a los 10s se cancela
+      // solo en vez de quedar rojo para siempre.
+      vencimientoRef.current = setTimeout(() => {
+        try { r.abort(); } catch (e) {}
+        detenerEscucha();
+        setMensaje({ texto: "Se cortó la escucha (demoró demasiado). Probá de nuevo.", tipo: "error" });
+      }, 10000);
     }
 
     // Portal directo a <body>: así el botón no depende de qué pantalla
