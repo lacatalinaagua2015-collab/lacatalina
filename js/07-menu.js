@@ -3800,13 +3800,26 @@ function PlanillaDelDia({
       color: "var(--color-text-primary)"
     }
   }, totalVentaPlata ? fmt(totalVentaPlata).replace("$", "") : "—"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      textAlign: "right",
-      fontSize: 12,
-      fontWeight: 500,
-      color: "var(--color-text-danger)"
-    }
-  }, totalVentaLlenarBruto ? fmt(totalVentaLlenarBruto).replace("$", "") : "—"))),
+    style: { textAlign: "right" }
+  },
+    // 2026-12-22: pedido de Guillermo — este total ("Llenar") tiene que
+    // resaltar más que el resto de la fila de Totales (incluida "Plata"):
+    // letra más grande y su propio recuadro.
+    totalVentaLlenarBruto ? /*#__PURE__*/React.createElement("span", {
+      style: {
+        display: "inline-block",
+        fontSize: 16,
+        fontWeight: 800,
+        color: "#ff8a8a",
+        background: "rgba(240,112,112,0.22)",
+        border: "1px solid #f07070",
+        borderRadius: 7,
+        padding: "3px 8px"
+      }
+    }, fmt(totalVentaLlenarBruto).replace("$", "")) : /*#__PURE__*/React.createElement("span", {
+      style: { fontSize: 12, fontWeight: 500, color: "var(--color-text-danger)" }
+    }, "—")
+  ))),
   creditosPendientes.map(c => /*#__PURE__*/React.createElement("div", {
     key: "cred_" + c.id,
     onClick: () => aplicarCreditoHoy(c),
