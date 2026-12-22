@@ -2572,7 +2572,11 @@ function DetalleCliente({
       }, "Eliminar"), !v.transConfirmada && onEditarMontoCobro && /*#__PURE__*/React.createElement("button", {
         style: {
           fontSize: 10,
-          color: "var(--color-accent)",
+          // BUG REPORTADO 22/12/2026: var(--color-accent) se pisa con un
+          // linear-gradient en el estilo "relieve" (Cubo) — inválido en
+          // "color", el texto caía a negro por default. --color-accent-solid
+          // siempre tiene el color plano, para texto/borde/boxShadow.
+          color: "var(--color-accent-solid)",
           background: "none",
           border: "none",
           cursor: "pointer",

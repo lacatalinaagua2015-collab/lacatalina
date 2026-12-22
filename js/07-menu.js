@@ -1861,7 +1861,14 @@ function DetalleVentasDia({
       style: {
         fontSize: 16,
         fontWeight: 700,
-        color: "var(--color-accent)"
+        // BUG REPORTADO 22/12/2026: antes usaba var(--color-accent), que en el
+        // estilo "relieve" (Cubo) se pisa con un linear-gradient (pensado
+        // para "background" de botones) — un gradient no es válido en
+        // "color" para texto, el navegador lo ignora y cae a negro por
+        // default, invisible sobre fondo oscuro. Se usa el texto primario
+        // del tema (blanco en oscuros, oscuro en claros) para que el total
+        // de la venta siempre se vea bien, en cualquier tema.
+        color: "var(--color-text-primary)"
       }
     }, fmt(v.neto || 0))), (v.detalle || []).map((d, di) => /*#__PURE__*/React.createElement("div", {
       key: di,
