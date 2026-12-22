@@ -4296,6 +4296,13 @@ function PlanillaDelDia({
     const pagoColorFila = v.pago === "contado" ? "var(--color-text-success)" : esTransferFila ? "var(--color-text-info)" : v.pago === "fiado" ? "var(--color-text-warning)" : "var(--color-text-secondary)";
     const detalleTxtFila = (v.detalle || []).map(d => `${d.nombre} ×${d.cantidad}`).join(" · ");
     const envTxtFila = [...(v.envPrest || []).filter(e => Number(e.cant) > 0).map(e => `Prestó ${e.cant} ${e.prod}`), ...(v.envDev || []).filter(e => Number(e.cant) > 0).map(e => `Devolvió ${e.cant} ${e.prod}`)].join(" · ");
+    // 2026-12-22: pedido de Guillermo — "más prolijo": separar en 3 líneas
+    // en vez de un solo renglón largo. 1) nombre · día · hora, con el monto
+    // a la derecha. 2) forma de pago + el pill pendiente/confirmada solos,
+    // en su propia línea. 3) lo comprado (o "Cobro de deuda anterior") a la
+    // izquierda y el préstamo/devolución de envases a la derecha, en la
+    // misma línea.
+    const hayLinea3 = !!(detalleTxtFila || v._esCobro || envTxtFila);
     return /*#__PURE__*/React.createElement("div", {
       key: v.id,
       style: {
@@ -4305,7 +4312,8 @@ function PlanillaDelDia({
     }, /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
-        justifyContent: "space-between"
+        justifyContent: "space-between",
+        alignItems: "baseline"
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
@@ -4316,7 +4324,12 @@ function PlanillaDelDia({
       style: {
         color: "var(--color-text-tertiary)"
       }
-    }, "· ", c?.dia)), /*#__PURE__*/React.createElement("span", {
+    }, "· ", c?.dia), v.hora && /*#__PURE__*/React.createElement("span", {
+      style: {
+        color: "var(--color-text-tertiary)",
+        fontSize: 11
+      }
+    }, " · ", v.hora)), /*#__PURE__*/React.createElement("span", {
       style: {
         fontSize: 13,
         fontWeight: 500,
@@ -4324,18 +4337,19 @@ function PlanillaDelDia({
       }
     }, fmt(montoFila))), /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: 11,
-        color: "var(--color-text-tertiary)",
-        marginTop: 2
+        display: "flex",
+        alignItems: "center",
+        marginTop: 4,
+        fontSize: 11
       }
-    }, v.hora, v.hora ? " · " : "", /*#__PURE__*/React.createElement("span", {
+    }, /*#__PURE__*/React.createElement("span", {
       style: {
         color: pagoColorFila,
         fontWeight: 500
       }
     }, pagoTxt), esTransferFila && /*#__PURE__*/React.createElement("button", {
       style: {
-        marginLeft: 5,
+        marginLeft: 6,
         fontSize: 9.5,
         fontWeight: 600,
         padding: "1px 6px",
@@ -4350,17 +4364,29 @@ function PlanillaDelDia({
         e.stopPropagation();
         onConfirmarTransfer && onConfirmarTransfer(v.clienteId, v.id);
       }
-    }, v.transConfirmada ? "✅ Confirmada" : "🔴 Pendiente"), v._esCobro ? /*#__PURE__*/React.createElement("span", {
+    }, v.transConfirmada ? "✅ Confirmada" : "🔴 Pendiente")), hayLinea3 && /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "baseline",
+        gap: 10,
+        marginTop: 4,
+        fontSize: 11
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        color: "var(--color-text-tertiary)"
+      }
+    }, v._esCobro ? /*#__PURE__*/React.createElement("span", {
       style: {
         color: "#f5b942"
       }
-    }, " · 💰 Cobro de deuda anterior") : detalleTxtFila ? ` · ${detalleTxtFila}` : null), envTxtFila && /*#__PURE__*/React.createElement("div", {
+    }, "💰 Cobro de deuda anterior") : detalleTxtFila), envTxtFila && /*#__PURE__*/React.createElement("span", {
       style: {
-        fontSize: 11,
         color: "var(--color-text-warning)",
-        marginTop: 2
+        whiteSpace: "nowrap"
       }
-    }, "🔁 ", envTxtFila));
+    }, "🔁 ", envTxtFila)));
   }), extraEfectivo > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
