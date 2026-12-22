@@ -4274,13 +4274,31 @@ function PlanillaDelDia({
     style: { marginTop: 4 }
   }, ventasExtraDia.map(v => {
     const c = (clientes || []).find(x => x.id === v.clienteId);
+    const montoFila = v.pago === "fiado" ? (v.neto || 0) : (v.pagadoNum != null ? v.pagadoNum : v.neto) || 0;
+    // 2026-12-22: pedido de Guillermo — acá antes solo se veía nombre, día
+    // y monto, sin decir qué compró, si pagó o le quedó debiendo, ni si
+    // prestó/le devolvieron envases. Se agrega una 2da línea con hora +
+    // forma de pago (+ si es transferencia, el mismo botón pendiente/
+    // confirmada que ya existe en "Detalle de transferencias", para no
+    // tener que ir a otra pantalla a marcarla) + productos o "Cobro de
+    // deuda anterior" si fue puramente un cobro; y una 3ra línea si hubo
+    // préstamo/devolución de envases (mismo ícono y texto que ya se usa en
+    // la ficha del cliente).
+    const esTransferFila = v.pago === "transferencia";
+    const pagoTxt = v.pago === "contado" ? "💵 Efectivo" : esTransferFila ? "💳 Transferencia" : v.pago === "fiado" ? "📋 Fiado" : v.pago === "mixto_ef" ? "💵 Mixto (efectivo)" : v.pago === "mixto_tr" ? "💳 Mixto (transfer.)" : v.pago;
+    const pagoColorFila = v.pago === "contado" ? "var(--color-text-success)" : esTransferFila ? "var(--color-text-info)" : v.pago === "fiado" ? "var(--color-text-warning)" : "var(--color-text-secondary)";
+    const detalleTxtFila = (v.detalle || []).map(d => `${d.nombre} ×${d.cantidad}`).join(" · ");
+    const envTxtFila = [...(v.envPrest || []).filter(e => Number(e.cant) > 0).map(e => `Prestó ${e.cant} ${e.prod}`), ...(v.envDev || []).filter(e => Number(e.cant) > 0).map(e => `Devolvió ${e.cant} ${e.prod}`)].join(" · ");
     return /*#__PURE__*/React.createElement("div", {
       key: v.id,
       style: {
-        display: "flex",
-        justifyContent: "space-between",
-        padding: "5px 0",
+        padding: "6px 0",
         borderBottom: "0.5px solid var(--color-border-tertiary)"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        justifyContent: "space-between"
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
@@ -4297,7 +4315,45 @@ function PlanillaDelDia({
         fontWeight: 500,
         color: "var(--color-text-info)"
       }
-    }, fmt(v.pago === "fiado" ? (v.neto || 0) : (v.pagadoNum != null ? v.pagadoNum : v.neto) || 0)));
+    }, fmt(montoFila))), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: "var(--color-text-tertiary)",
+        marginTop: 2
+      }
+    }, v.hora, v.hora ? " · " : "", /*#__PURE__*/React.createElement("span", {
+      style: {
+        color: pagoColorFila,
+        fontWeight: 500
+      }
+    }, pagoTxt), esTransferFila && /*#__PURE__*/React.createElement("button", {
+      style: {
+        marginLeft: 5,
+        fontSize: 9.5,
+        fontWeight: 600,
+        padding: "1px 6px",
+        borderRadius: 4,
+        border: "none",
+        cursor: "pointer",
+        background: v.transConfirmada ? "var(--color-background-success)" : "var(--color-background-warning)",
+        color: v.transConfirmada ? "var(--color-text-success)" : "#f5b942"
+      },
+      title: v.transConfirmada ? "Transferencia confirmada — tocá para desmarcar" : "Tocá para confirmar transferencia",
+      onClick: e => {
+        e.stopPropagation();
+        onConfirmarTransfer && onConfirmarTransfer(v.clienteId, v.id);
+      }
+    }, v.transConfirmada ? "✅ Confirmada" : "🔴 Pendiente"), v._esCobro ? /*#__PURE__*/React.createElement("span", {
+      style: {
+        color: "#f5b942"
+      }
+    }, " · 💰 Cobro de deuda anterior") : detalleTxtFila ? ` · ${detalleTxtFila}` : null), envTxtFila && /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: "var(--color-text-warning)",
+        marginTop: 2
+      }
+    }, "🔁 ", envTxtFila));
   }), extraEfectivo > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
