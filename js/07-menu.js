@@ -3696,6 +3696,7 @@ function PlanillaDelDia({
     style: {
       display: "grid",
       gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr",
+      gap: 8, // 2026-12-22: mismo gap que la fila de Totales, para que las columnas queden alineadas
       padding: "6px 10px",
       borderBottom: "0.5px solid var(--color-border-tertiary)"
     }
@@ -3715,6 +3716,7 @@ function PlanillaDelDia({
       style: {
         display: "grid",
         gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr",
+        gap: 8, // 2026-12-22: mismo gap que el encabezado y la fila de Totales, para que las columnas queden alineadas
         padding: "6px 10px",
         borderBottom: "0.5px solid var(--color-border-tertiary)",
         alignItems: "center"
@@ -3801,7 +3803,7 @@ function PlanillaDelDia({
       color: "var(--color-text-primary)"
     }
   }, totalVentaPlata ? fmt(totalVentaPlata).replace("$", "") : "—"), /*#__PURE__*/React.createElement("div", {
-    style: { textAlign: "right", paddingLeft: 6, marginRight: -6 }
+    style: { textAlign: "right" }
   },
     // 2026-12-22: pedido de Guillermo — este total ("Llenar") tiene que
     // resaltar más que el resto de la fila de Totales (incluida "Plata"):
