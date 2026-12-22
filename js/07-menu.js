@@ -1538,12 +1538,15 @@ function DetalleVentasDia({
   // mismo criterio que el historial del perfil del cliente).
   const [editandoVentaId, setEditandoVentaId] = React.useState(null);
   return /*#__PURE__*/React.createElement("div", {
+    // 2026-12-22: pedido de Guillermo — violeta, igual que "Venta de otro
+    // día", para que las dos planillas desplegables de ventas compartan
+    // color (y no sea ni verde ni azul).
     style: {
       margin: "0 0 8px",
       borderRadius: 12,
       overflow: "hidden",
-      border: "1.5px solid #185FA5",
-      background: "var(--color-background-info)"
+      border: "1.5px solid #a78bfa",
+      background: "rgba(167,139,250,0.10)"
     }
   }, /*#__PURE__*/React.createElement("button", {
     style: {
@@ -1572,7 +1575,7 @@ function DetalleVentasDia({
     style: {
       fontSize: 13,
       fontWeight: 500,
-      color: "var(--color-text-info)"
+      color: "#a78bfa"
     }
   }, "Detalle de ventas del día"), /*#__PURE__*/React.createElement("span", {
     style: {
@@ -1581,14 +1584,14 @@ function DetalleVentasDia({
     }
   }, ventas.length, " venta", ventas.length > 1 ? "s" : "")), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "var(--color-text-info)",
+      color: "#a78bfa",
       fontSize: 14,
       display: "inline-block",
       transform: abierto ? "rotate(180deg)" : "rotate(0deg)"
     }
   }, "▾")), abierto && /*#__PURE__*/React.createElement("div", {
     style: {
-      borderTop: "0.5px solid var(--color-border-info)",
+      borderTop: "0.5px solid rgba(167,139,250,0.3)",
       background: "var(--color-background-primary)"
     }
   }, ventas.map((v, idx) => {
@@ -2514,6 +2517,10 @@ function PlanillaDelDia({
   // usuario: "que se vea quien fue el que devolvio y a quien se le
   // presto", desplegable y arranca cerrado para no alargar la planilla.
   const [mostrarDetalleClientesEnv, setMostrarDetalleClientesEnv] = useState(false);
+  // 2026-12-22: pedido de Guillermo — la tarjeta "Movimiento de envases de
+  // hoy" (al pie de la planilla) también desplegable entera, aparte del
+  // desplegable de "Detalle por cliente" que ya tiene adentro.
+  const [mostrarMovEnv, setMostrarMovEnv] = useState(false);
   // "Ventas de otros días" — pedido del usuario 2026-10-17: que sea
   // desplegable (arranca cerrado) para no mostrar de entrada las ventas
   // de otro día que solo sirven para reconciliar caja.
@@ -3642,16 +3649,19 @@ function PlanillaDelDia({
       textDecoration: "underline"
     },
     onClick: onEditarCarga
-  }, "✏️ Editar envases con los que salió"))), /*#__PURE__*/React.createElement("div", {
+  }, "✏️ Editar envases con los que salió"))), /*#__PURE__*/React.createElement("div",
+  {
     style: {
       padding: 16
     }
-  }, /*#__PURE__*/React.createElement("span", {
+  },
+  /*#__PURE__*/React.createElement("span", {
     style: {
       ...s.sectionTitle,
       padding: "0 0 8px"
     }
-  }, "Al salir a repartir"), /*#__PURE__*/React.createElement("div", {
+  }, "Al salir a repartir"),
+  /*#__PURE__*/React.createElement("div", {
     style: s.grid3
   }, [["fecha", "Fecha", "text"], ["peso", "Peso kg", "number"], ["bultos", "Bultos", "number"]].map(([k, l, t]) => /*#__PURE__*/React.createElement("div", {
     key: k
@@ -3663,27 +3673,24 @@ function PlanillaDelDia({
     placeholder: t === "text" ? "dd/mm/aaaa" : "0",
     value: datos[k] || "",
     onChange: e => set(k, e.target.value)
-  })))), (pesoAuto > 0 || bultosAuto > 0) && /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 11,
-      color: "var(--color-text-tertiary)",
-      marginBottom: 10,
-      lineHeight: 1.7,
-      background: "var(--color-background-tertiary)",
-      borderRadius: 8,
-      padding: "6px 10px"
-    }
-  }, bultosAuto > 0 && /*#__PURE__*/React.createElement("div", null, "📦 ", /*#__PURE__*/React.createElement("b", null, "Bultos auto:"), " ", cajonesCargados, " cajones soda + ", b10Cargados, " bid.10L + ", b20Cargados, " bid.20L", bultosExtra > 0 ? ` + ${bultosExtra} nuevos` : "", " = ", /*#__PURE__*/React.createElement("b", null, bultosAuto)), pesoAuto > 0 && /*#__PURE__*/React.createElement("div", null, "⚖️ ", /*#__PURE__*/React.createElement("b", null, "Peso auto:"), " ", cajonesCargados, "×13kg + ", b10Cargados, "×10kg + ", b20Cargados, "×20kg", pesoExtra > 0 ? ` + ${pesoExtra}kg nuevos` : "", " = ", /*#__PURE__*/React.createElement("b", null, pesoAuto, " kg"))), /*#__PURE__*/React.createElement("span", {
+  })))),
+  /*#__PURE__*/React.createElement("span", {
     style: {
       ...s.sectionTitle,
       padding: "12px 0 8px"
     }
-  }, "Envases cargados (solo ingresá los llenos)"), /*#__PURE__*/React.createElement("div", {
+  }, "Envases cargados (solo ingresá los llenos)"),
+  /*#__PURE__*/React.createElement("div", {
+    // 2026-12-22: pedido de Guillermo — esta es la tabla más importante de
+    // toda la planilla ("Al salir a repartir"), tiene que resaltar del
+    // resto: borde + sombra en vez del recuadro gris plano de antes.
     style: {
       background: "var(--color-background-secondary)",
       borderRadius: 10,
       overflow: "hidden",
-      marginBottom: 4
+      marginBottom: 4,
+      border: "1.5px solid #5daaff",
+      boxShadow: "0 0 0 1px rgba(93,170,255,0.15)"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -3799,7 +3806,8 @@ function PlanillaDelDia({
       fontWeight: 500,
       color: "var(--color-text-danger)"
     }
-  }, totalVentaLlenarBruto ? fmt(totalVentaLlenarBruto).replace("$", "") : "—"))), creditosPendientes.map(c => /*#__PURE__*/React.createElement("div", {
+  }, totalVentaLlenarBruto ? fmt(totalVentaLlenarBruto).replace("$", "") : "—"))),
+  creditosPendientes.map(c => /*#__PURE__*/React.createElement("div", {
     key: "cred_" + c.id,
     onClick: () => aplicarCreditoHoy(c),
     style: {
@@ -3816,7 +3824,8 @@ function PlanillaDelDia({
       fontWeight: 500,
       color: "var(--color-text-success)"
     }
-  }, "💳 Tenés ", fmt(c.monto), " a favor de la sodería", c.cantidad ? ` (${c.cantidad} ${_lblTipoCred(c.tipo)})` : "", " — tocá para aplicarlo hoy"))), creditosAplicadosHoy.length > 0 && /*#__PURE__*/React.createElement("div", {
+  }, "💳 Tenés ", fmt(c.monto), " a favor de la sodería", c.cantidad ? ` (${c.cantidad} ${_lblTipoCred(c.tipo)})` : "", " — tocá para aplicarlo hoy"))),
+  creditosAplicadosHoy.length > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       margin: "8px 0 0",
       padding: "8px 10px",
@@ -3850,15 +3859,18 @@ function PlanillaDelDia({
       paddingTop: 4,
       borderTop: "0.5px solid var(--color-border-tertiary)"
     }
-  }, /*#__PURE__*/React.createElement("span", null, "Subtotal a llenar"), /*#__PURE__*/React.createElement("span", null, fmt(totalVentaLlenar)))), /*#__PURE__*/React.createElement("p", {
+  }, /*#__PURE__*/React.createElement("span", null, "Subtotal a llenar"), /*#__PURE__*/React.createElement("span", null, fmt(totalVentaLlenar)))),
+  /*#__PURE__*/React.createElement("p", {
     style: {
       fontSize: 11,
       color: "var(--color-text-tertiary)",
       marginBottom: 12
     }
-  }, "Vacíos, plata y llenar se calculan automáticamente desde las ventas del día."), /*#__PURE__*/React.createElement("div", {
+  }, "Vacíos, plata y llenar se calculan automáticamente desde las ventas del día."),
+  /*#__PURE__*/React.createElement("div", {
     style: s.divider
-  }), /*#__PURE__*/React.createElement("div", {
+  }),
+  /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       justifyContent: "space-between",
@@ -3880,13 +3892,15 @@ function PlanillaDelDia({
       padding: "4px 12px"
     },
     onClick: addGasto
-  }, "+ Agregar")), (datos.gastos || []).length === 0 && /*#__PURE__*/React.createElement("p", {
+  }, "+ Agregar")),
+  (datos.gastos || []).length === 0 && /*#__PURE__*/React.createElement("p", {
     style: {
       fontSize: 13,
       color: "var(--color-text-tertiary)",
       marginBottom: 8
     }
-  }, "Sin gastos extras"), (datos.gastos || []).map((g, i) => g.confirmado ? /*#__PURE__*/React.createElement("div", {
+  }, "Sin gastos extras"),
+  (datos.gastos || []).map((g, i) => g.confirmado ? /*#__PURE__*/React.createElement("div", {
     key: i,
     style: {
       ...s.card,
@@ -4070,7 +4084,8 @@ function PlanillaDelDia({
   }, "✓ Confirmar y guardar"), /*#__PURE__*/React.createElement("button", {
     style: s.btnDanger,
     onClick: () => delGasto(i)
-  }, "✕")))), totalGastos > 0 && /*#__PURE__*/React.createElement("div", {
+  }, "✕")))),
+  totalGastos > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       justifyContent: "space-between",
@@ -4089,14 +4104,312 @@ function PlanillaDelDia({
       fontWeight: 500,
       color: "var(--color-text-danger)"
     }
-  }, "−", fmt(totalGastos))), /*#__PURE__*/React.createElement("div", {
+  }, "−", fmt(totalGastos))),
+  /*#__PURE__*/React.createElement("div", {
     style: s.divider
-  }), /*#__PURE__*/React.createElement("span", {
+  }),
+  /*#__PURE__*/React.createElement("div", {
+    // 2026-12-22: pedido de Guillermo — recuadro propio en verde clarito
+    // para diferenciarlo del resto de las secciones de la planilla.
     style: {
-      ...s.sectionTitle,
-      padding: "0 0 10px"
+      ...s.card,
+      margin: "0 0 8px",
+      padding: "14px 16px",
+      background: "rgba(110,231,183,0.10)",
+      borderLeft: "3px solid #6ee7b7"
     }
-  }, "Resumen del día"), todasVentasDia.length > 0 ? /*#__PURE__*/React.createElement(DetalleVentasDia, {
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      fontWeight: 500,
+      color: "#6ee7b7",
+      marginBottom: 8,
+      textTransform: "uppercase",
+      letterSpacing: "0.05em"
+    }
+  }, "Efectivo en mano"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      padding: "4px 0",
+      borderBottom: "0.5px solid var(--color-border-tertiary)"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "var(--color-text-secondary)"
+    }
+  }, "Efectivo cobrado (contado)"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "var(--color-text-primary)"
+    }
+  }, fmt(cobEfectivoConExtra))), extraEfectivo > 0 && /*#__PURE__*/React.createElement("div", {
+    style: { textAlign: "right", padding: "0 0 4px" }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: { fontSize: 11, color: "var(--color-text-tertiary)" }
+  }, "incluye ", fmt(extraEfectivo), " de otro día")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      padding: "4px 0",
+      borderBottom: "0.5px solid var(--color-border-tertiary)"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "var(--color-text-danger)"
+    }
+  }, "− Llenado de envases"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "var(--color-text-danger)"
+    }
+  }, fmt(totalVentaLlenar))), totalGastos > 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      padding: "4px 0",
+      borderBottom: "0.5px solid var(--color-border-tertiary)"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "var(--color-text-danger)"
+    }
+  }, "− Gastos extras"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "var(--color-text-danger)"
+    }
+  }, fmt(totalGastos))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      padding: "8px 0 2px"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 14,
+      fontWeight: 500,
+      color: "var(--color-text-primary)"
+    }
+  }, "Efectivo en mano"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 18,
+      fontWeight: 500,
+      color: cobEfectivoConExtra - totalVentaLlenar - totalGastos >= 0 ? "var(--color-text-success)" : "var(--color-text-danger)"
+    }
+  }, fmt(cobEfectivoConExtra - totalVentaLlenar - totalGastos)))),
+  cobTransBrutoConExtra > 0 && /*#__PURE__*/React.createElement("div", {
+    // 2026-12-22: pedido de Guillermo — recuadro propio en ámbar, con el
+    // detalle de cada transferencia (pendiente/confirmada) adentro.
+    style: {
+      ...s.card,
+      margin: "0 0 8px",
+      padding: "14px 16px",
+      background: "rgba(245,185,66,0.14)",
+      borderLeft: "3px solid #f5b942"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      fontWeight: 500,
+      color: "#f5b942",
+      marginBottom: 8,
+      textTransform: "uppercase",
+      letterSpacing: "0.05em"
+    }
+  }, "Transferencias"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      padding: "4px 0",
+      borderBottom: "0.5px solid var(--color-border-tertiary)"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "var(--color-text-secondary)"
+    }
+  }, "Cobro de hoy ", /*#__PURE__*/React.createElement("span", {
+    style: { fontSize: 11, color: "var(--color-text-tertiary)" }
+  }, `(${transHoyCount} cobro${transHoyCount === 1 ? "" : "s"})`)), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "var(--color-text-primary)"
+    }
+  }, fmt(cobTransBruto))), extraTrans > 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      padding: "4px 0",
+      borderBottom: "0.5px solid var(--color-border-tertiary)"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "var(--color-text-secondary)"
+    }
+  }, "Cobro de otro día ", /*#__PURE__*/React.createElement("span", {
+    style: { fontSize: 11, color: "var(--color-text-tertiary)" }
+  }, `(${transOtroDiaCount} cobro${transOtroDiaCount === 1 ? "" : "s"})`)), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "var(--color-text-primary)"
+    }
+  }, fmt(extraTrans))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      padding: "6px 0 2px",
+      borderBottom: "0.5px solid var(--color-border-tertiary)"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 14,
+      fontWeight: 500,
+      color: "var(--color-text-primary)"
+    }
+  }, "Monto total"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 15,
+      fontWeight: 500,
+      color: "var(--color-text-primary)"
+    }
+  }, fmt(cobTransBrutoConExtra))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      padding: "4px 0",
+      borderBottom: "0.5px solid var(--color-border-tertiary)"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 12,
+      color: "var(--color-text-tertiary)"
+    }
+  }, "Retención 2.5% (informativo)"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 12,
+      color: "var(--color-text-danger)"
+    }
+  }, "−", fmt(cobTransDesc + extraTransDesc))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      padding: "6px 0 2px"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 14,
+      fontWeight: 500,
+      color: "var(--color-text-primary)"
+    }
+  }, "Neto a acreditar"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 16,
+      fontWeight: 500,
+      color: "var(--color-text-info)"
+    }
+  }, fmt(cobTransNetoConExtra))), (() => {
+    // Transferencias puras del día + parte transferencia de pagos mixtos
+    // (mismo fix de raíz: solo clientes propios de este día, nunca de otro)
+    const mixtoTransDia = ventas.filter(v => v._esMixtoTrans && v.fechaKey === fecha && clientesDia.has(v.clienteId));
+    // Pedido del usuario (2026-10-22): un cobro por transferencia de un
+    // cliente de OTRO día (ventasExtraDia) no aparecía acá — no había forma
+    // de confirmarlo ni se mandaba a Emma Control. Se agrega a la lista,
+    // marcado como "otro día" (ver _otroDia en DetalleTransferencias). El
+    // MONTO TOTAL de arriba (cobTransBruto/cobTransNeto) sigue sin sumarlo
+    // — eso sigue siendo a propósito (ver ventasExtraDia más arriba), para
+    // no duplicar plata entre días. El envío a Emma Control sí lo suma
+    // aparte, más abajo en "Guardar planilla".
+    const transExtraDia = ventasExtraDia.filter(v => v.pago === "transferencia").map(v => ({ ...v, _otroDia: true }));
+    const mixtoTransExtraDia = ventas.filter(v => v._esMixtoTrans && v.fechaKey === fecha && !clientesDia.has(v.clienteId)).map(v => ({ ...v, _otroDia: true }));
+    const transDelDia = [...todasVentasDia.filter(v => v.pago === "transferencia"), ...mixtoTransDia, ...transExtraDia, ...mixtoTransExtraDia];
+    if (!transDelDia.length) return null;
+    return /*#__PURE__*/React.createElement(DetalleTransferencias, {
+      ventas: transDelDia,
+      ventasPendTrans: ventasPendTrans,
+      clientes: clientes,
+      onConfirmarTransfer: onConfirmarTransfer,
+      onEditarMontoCobro: onEditarMontoCobro,
+      onEditarMontoVenta: onEditarMontoVenta,
+      onPasarAEfectivo: onPasarAEfectivo
+    });
+  })()),
+  /*#__PURE__*/React.createElement("div", {
+    // 2026-12-22: pedido de Guillermo — recuadro propio en un rojo suave.
+    style: {
+      ...s.card,
+      margin: "0 0 8px",
+      padding: "14px 16px",
+      background: "rgba(240,150,150,0.10)",
+      borderLeft: "3px solid #e49a9a"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      fontWeight: 500,
+      color: "#e49a9a",
+      marginBottom: 8,
+      textTransform: "uppercase",
+      letterSpacing: "0.05em"
+    }
+  }, "Fiado pendiente"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      padding: "4px 0",
+      borderBottom: "0.5px solid var(--color-border-tertiary)"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "var(--color-text-secondary)"
+    }
+  }, "Fiado del día"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "var(--color-text-primary)"
+    }
+  }, fmt(cobFiado))), cobSaldos > 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      padding: "4px 0",
+      borderBottom: "0.5px solid var(--color-border-tertiary)"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "var(--color-text-secondary)"
+    }
+  }, "− Cobros de saldos anteriores"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      color: "var(--color-text-success)"
+    }
+  }, "−", fmt(cobSaldos))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      padding: "6px 0 2px"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 14,
+      fontWeight: 500,
+      color: "var(--color-text-primary)"
+    }
+  }, "Fiado neto pendiente"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 16,
+      fontWeight: 500,
+      color: fiadoNeto > 0 ? "var(--color-text-warning)" : "var(--color-text-success)"
+    }
+  }, fmt(Math.abs(fiadoNeto)), fiadoNeto < 0 ? " (a favor)" : ""))),
+  todasVentasDia.length > 0 ? /*#__PURE__*/React.createElement(DetalleVentasDia, {
     ventas: todasVentasDia,
     clientes: clientes,
     noVisitas: noVisitas,
@@ -4126,124 +4439,17 @@ function PlanillaDelDia({
       fontSize: 13,
       color: "var(--color-text-tertiary)"
     }
-  }, "📋 Sin ventas registradas para este día")), /*#__PURE__*/React.createElement("div", {
+  }, "📋 Sin ventas registradas para este día")),
+  ventasExtraDia.length > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       ...s.card,
       margin: "0 0 8px",
-      background: "var(--color-background-secondary)",
-      padding: "14px 16px"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 12,
-      fontWeight: 500,
-      color: "var(--color-text-secondary)",
-      marginBottom: 8,
-      textTransform: "uppercase",
-      letterSpacing: "0.05em"
-    }
-  }, "Ventas registradas"), [["Contado (efectivo)", fmt(cobEfectivo), "primary"], ["Transferencias", fmt(cobTransBruto), "info"], ["Fiado del día", fmt(cobFiado), "warning"]].map(([l, v, c]) => /*#__PURE__*/React.createElement("div", {
-    key: l,
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "5px 0",
-      borderBottom: "0.5px solid var(--color-border-tertiary)"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-secondary)"
-    }
-  }, l), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      fontWeight: 500,
-      color: `var(--color-text-${c})`
-    }
-  }, v))), cobSaldosEfec > 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "5px 0",
-      borderBottom: "0.5px solid var(--color-border-tertiary)"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-secondary)"
-    }
-  }, "+ Cobro deuda · efectivo"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      fontWeight: 500,
-      color: "var(--color-text-success)"
-    }
-  }, fmt(cobSaldosEfec))), cobSaldosTrans > 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "5px 0",
-      borderBottom: "0.5px solid var(--color-border-tertiary)"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-secondary)"
-    }
-  }, "+ Cobro deuda · transferencia"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      fontWeight: 500,
-      color: "var(--color-text-info)"
-    }
-  }, fmt(cobSaldosTrans))), cobSaldoUsado > 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "5px 0",
-      borderBottom: "0.5px solid var(--color-border-tertiary)"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-secondary)"
-    }
-  }, "💳 Pagado con saldo a favor"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      fontWeight: 500,
-      color: "#b794f6"
-    }
-  }, fmt(cobSaldoUsado))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "8px 0 2px"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 14,
-      fontWeight: 500,
-      color: "var(--color-text-primary)"
-    }
-  }, "Total cobrado"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 16,
-      fontWeight: 500,
-      color: "var(--color-text-primary)"
-    }
-  }, fmt(cobEfectivoConExtra + cobTransBrutoConExtra))), (extraEfectivo + extraTrans) > 0 && /*#__PURE__*/React.createElement("div", {
-    style: { textAlign: "right", padding: "0 0 6px" }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: { fontSize: 11, color: "var(--color-text-tertiary)" }
-  }, "incluye ", fmt(extraEfectivo + extraTrans), " de otro día"))), ventasExtraDia.length > 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      ...s.card,
-      margin: "0 0 8px",
-      background: "var(--color-background-secondary)",
+      background: "rgba(167,139,250,0.10)",
       padding: "14px 16px",
-      borderLeft: "3px solid var(--color-border-info)"
+      // 2026-12-22: pedido de Guillermo — mismo violeta que "Detalle de
+      // venta del día", para que las dos planillas desplegables de ventas
+      // compartan color (y no se confundan con verde ni con azul).
+      border: "1.5px solid #a78bfa"
     }
   }, /*#__PURE__*/React.createElement("div", {
     onClick: () => setMostrarExtraDia(v => !v),
@@ -4258,7 +4464,7 @@ function PlanillaDelDia({
     style: {
       fontSize: 12,
       fontWeight: 500,
-      color: "var(--color-text-info)",
+      color: "#a78bfa",
       textTransform: "uppercase",
       letterSpacing: "0.05em"
     }
@@ -4268,11 +4474,11 @@ function PlanillaDelDia({
     style: {
       fontSize: 13,
       fontWeight: 500,
-      color: "var(--color-text-info)"
+      color: "#a78bfa"
     }
   }, fmt(extraTotal)), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "var(--color-text-info)",
+      color: "#a78bfa",
       fontSize: 14,
       display: "inline-block",
       transform: mostrarExtraDia ? "rotate(180deg)" : "rotate(0deg)"
@@ -4456,299 +4662,15 @@ function PlanillaDelDia({
       fontWeight: 500,
       color: "var(--color-text-info)"
     }
-  }, fmt(extraTotal))))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      ...s.card,
-      margin: "0 0 8px",
-      padding: "14px 16px"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 12,
-      fontWeight: 500,
-      color: "var(--color-text-secondary)",
-      marginBottom: 8,
-      textTransform: "uppercase",
-      letterSpacing: "0.05em"
-    }
-  }, "Efectivo en mano"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "4px 0",
-      borderBottom: "0.5px solid var(--color-border-tertiary)"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-secondary)"
-    }
-  }, "Efectivo cobrado (contado)"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-primary)"
-    }
-  }, fmt(cobEfectivoConExtra))), extraEfectivo > 0 && /*#__PURE__*/React.createElement("div", {
-    style: { textAlign: "right", padding: "0 0 4px" }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: { fontSize: 11, color: "var(--color-text-tertiary)" }
-  }, "incluye ", fmt(extraEfectivo), " de otro día")), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "4px 0",
-      borderBottom: "0.5px solid var(--color-border-tertiary)"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-danger)"
-    }
-  }, "− Llenado de envases"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-danger)"
-    }
-  }, fmt(totalVentaLlenar))), totalGastos > 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "4px 0",
-      borderBottom: "0.5px solid var(--color-border-tertiary)"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-danger)"
-    }
-  }, "− Gastos extras"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-danger)"
-    }
-  }, fmt(totalGastos))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "8px 0 2px"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 14,
-      fontWeight: 500,
-      color: "var(--color-text-primary)"
-    }
-  }, "Efectivo en mano"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 18,
-      fontWeight: 500,
-      color: cobEfectivoConExtra - totalVentaLlenar - totalGastos >= 0 ? "var(--color-text-success)" : "var(--color-text-danger)"
-    }
-  }, fmt(cobEfectivoConExtra - totalVentaLlenar - totalGastos)))), cobTransBrutoConExtra > 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      ...s.card,
-      margin: "0 0 8px",
-      padding: "14px 16px"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 12,
-      fontWeight: 500,
-      color: "var(--color-text-secondary)",
-      marginBottom: 8,
-      textTransform: "uppercase",
-      letterSpacing: "0.05em"
-    }
-  }, "Transferencias"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "4px 0",
-      borderBottom: "0.5px solid var(--color-border-tertiary)"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-secondary)"
-    }
-  }, "Cobro de hoy ", /*#__PURE__*/React.createElement("span", {
-    style: { fontSize: 11, color: "var(--color-text-tertiary)" }
-  }, `(${transHoyCount} cobro${transHoyCount === 1 ? "" : "s"})`)), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-primary)"
-    }
-  }, fmt(cobTransBruto))), extraTrans > 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "4px 0",
-      borderBottom: "0.5px solid var(--color-border-tertiary)"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-secondary)"
-    }
-  }, "Cobro de otro día ", /*#__PURE__*/React.createElement("span", {
-    style: { fontSize: 11, color: "var(--color-text-tertiary)" }
-  }, `(${transOtroDiaCount} cobro${transOtroDiaCount === 1 ? "" : "s"})`)), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-primary)"
-    }
-  }, fmt(extraTrans))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "6px 0 2px",
-      borderBottom: "0.5px solid var(--color-border-tertiary)"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 14,
-      fontWeight: 500,
-      color: "var(--color-text-primary)"
-    }
-  }, "Monto total"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 15,
-      fontWeight: 500,
-      color: "var(--color-text-primary)"
-    }
-  }, fmt(cobTransBrutoConExtra))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "4px 0",
-      borderBottom: "0.5px solid var(--color-border-tertiary)"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 12,
-      color: "var(--color-text-tertiary)"
-    }
-  }, "Retención 2.5% (informativo)"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 12,
-      color: "var(--color-text-danger)"
-    }
-  }, "−", fmt(cobTransDesc + extraTransDesc))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "6px 0 2px"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 14,
-      fontWeight: 500,
-      color: "var(--color-text-primary)"
-    }
-  }, "Neto a acreditar"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 16,
-      fontWeight: 500,
-      color: "var(--color-text-info)"
-    }
-  }, fmt(cobTransNetoConExtra))), (() => {
-    // Transferencias puras del día + parte transferencia de pagos mixtos
-    // (mismo fix de raíz: solo clientes propios de este día, nunca de otro)
-    const mixtoTransDia = ventas.filter(v => v._esMixtoTrans && v.fechaKey === fecha && clientesDia.has(v.clienteId));
-    // Pedido del usuario (2026-10-22): un cobro por transferencia de un
-    // cliente de OTRO día (ventasExtraDia) no aparecía acá — no había forma
-    // de confirmarlo ni se mandaba a Emma Control. Se agrega a la lista,
-    // marcado como "otro día" (ver _otroDia en DetalleTransferencias). El
-    // MONTO TOTAL de arriba (cobTransBruto/cobTransNeto) sigue sin sumarlo
-    // — eso sigue siendo a propósito (ver ventasExtraDia más arriba), para
-    // no duplicar plata entre días. El envío a Emma Control sí lo suma
-    // aparte, más abajo en "Guardar planilla".
-    const transExtraDia = ventasExtraDia.filter(v => v.pago === "transferencia").map(v => ({ ...v, _otroDia: true }));
-    const mixtoTransExtraDia = ventas.filter(v => v._esMixtoTrans && v.fechaKey === fecha && !clientesDia.has(v.clienteId)).map(v => ({ ...v, _otroDia: true }));
-    const transDelDia = [...todasVentasDia.filter(v => v.pago === "transferencia"), ...mixtoTransDia, ...transExtraDia, ...mixtoTransExtraDia];
-    if (!transDelDia.length) return null;
-    return /*#__PURE__*/React.createElement(DetalleTransferencias, {
-      ventas: transDelDia,
-      ventasPendTrans: ventasPendTrans,
-      clientes: clientes,
-      onConfirmarTransfer: onConfirmarTransfer,
-      onEditarMontoCobro: onEditarMontoCobro,
-      onEditarMontoVenta: onEditarMontoVenta,
-      onPasarAEfectivo: onPasarAEfectivo
-    });
-  })()), /*#__PURE__*/React.createElement("div", {
-    style: {
-      ...s.card,
-      margin: "0 0 8px",
-      padding: "14px 16px"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 12,
-      fontWeight: 500,
-      color: "var(--color-text-secondary)",
-      marginBottom: 8,
-      textTransform: "uppercase",
-      letterSpacing: "0.05em"
-    }
-  }, "Fiado pendiente"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "4px 0",
-      borderBottom: "0.5px solid var(--color-border-tertiary)"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-secondary)"
-    }
-  }, "Fiado del día"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-primary)"
-    }
-  }, fmt(cobFiado))), cobSaldos > 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "4px 0",
-      borderBottom: "0.5px solid var(--color-border-tertiary)"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-secondary)"
-    }
-  }, "− Cobros de saldos anteriores"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      color: "var(--color-text-success)"
-    }
-  }, "−", fmt(cobSaldos))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      padding: "6px 0 2px"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 14,
-      fontWeight: 500,
-      color: "var(--color-text-primary)"
-    }
-  }, "Fiado neto pendiente"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 16,
-      fontWeight: 500,
-      color: fiadoNeto > 0 ? "var(--color-text-warning)" : "var(--color-text-success)"
-    }
-  }, fmt(Math.abs(fiadoNeto)), fiadoNeto < 0 ? " (a favor)" : ""))), /*#__PURE__*/React.createElement("div", {
+  }, fmt(extraTotal))))),
+  /*#__PURE__*/React.createElement("div", {
+    // 2026-12-22: pedido de Guillermo — recuadro propio en plateado.
     style: {
       ...s.card,
       margin: "0 0 16px",
       padding: "14px 16px",
-      background: "var(--color-background-secondary)"
+      background: "rgba(198,204,211,0.10)",
+      borderLeft: "3px solid #c6ccd3"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -4784,7 +4706,8 @@ function PlanillaDelDia({
     style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 6 }
   }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 13, fontWeight: 600, color: "var(--color-text-primary)" } }, "Ganancia real del día"), /*#__PURE__*/React.createElement("span", {
     style: { fontSize: 19, fontWeight: 800, color: gananciaRealHoy >= 0 ? "var(--color-text-success)" : "var(--color-text-danger)" }
-  }, fmt(gananciaRealHoy))))), promocionesDia.length > 0 && /*#__PURE__*/React.createElement("div", {
+  }, fmt(gananciaRealHoy))))),
+  promocionesDia.length > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       ...s.card,
       margin: "0 0 16px",
@@ -4838,7 +4761,8 @@ function PlanillaDelDia({
     style: { fontSize: 13, color: "var(--color-text-secondary)" }
   }, "🔵 Transferencia · ", promoTransfDia.length, promoTransfDia.length === 1 ? " cliente" : " clientes"), /*#__PURE__*/React.createElement("span", {
     style: { fontSize: 13, fontWeight: 500, color: "var(--color-text-primary)" }
-  }, fmt(promoTransfTotal))))), (() => {
+  }, fmt(promoTransfTotal))))),
+  (() => {
     // Pedido del usuario: ver el movimiento de envases del día (prestado,
     // devuelto, perdido, retirado, cliente nuevo) directamente en la
     // planilla de siempre, SIN tener que entrar al flujo de "Cerrar el
@@ -4912,8 +4836,15 @@ function PlanillaDelDia({
     return /*#__PURE__*/React.createElement("div", {
       style: { ...s.card, margin: "0 0 16px", padding: "14px 16px" }
     }, /*#__PURE__*/React.createElement("div", {
-      style: { fontSize: 14, fontWeight: 500, color: "var(--color-text-primary)", marginBottom: 4 }
-    }, "📋 Movimiento de envases de hoy"), /*#__PURE__*/React.createElement("p", {
+      // 2026-12-22: pedido de Guillermo — la tarjeta entera, desplegable,
+      // aparte del desplegable de "Detalle por cliente" que ya tenía.
+      onClick: () => setMostrarMovEnv(v => !v),
+      style: { display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", marginBottom: mostrarMovEnv ? 4 : 0 }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: { fontSize: 14, fontWeight: 500, color: "var(--color-text-primary)" }
+    }, "📋 Movimiento de envases de hoy"), /*#__PURE__*/React.createElement("span", {
+      style: { color: "var(--color-text-tertiary)", fontSize: 14, display: "inline-block", transform: mostrarMovEnv ? "rotate(180deg)" : "rotate(0deg)" }
+    }, "▾")), mostrarMovEnv && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", {
       style: { fontSize: 11, color: "var(--color-text-tertiary)", margin: "0 0 8px" }
     }, "Prestado, devuelto (incluye retiros con envases), rotos, fugados, altas y correcciones de fijo del día — tocá cualquier número para corregirlo."), /*#__PURE__*/React.createElement("div", {
       style: { display: "grid", gridTemplateColumns: "1.05fr 0.85fr 0.85fr 0.7fr 0.75fr 0.85fr 0.8fr", gap: 3, fontSize: 9, color: "var(--color-text-tertiary)", marginBottom: 4 }
@@ -4949,8 +4880,9 @@ function PlanillaDelDia({
       }, nombre), /*#__PURE__*/React.createElement("div", {
         style: { display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }
       }, ...chipsListaEnv(nombre, "prestado", mov.prestado), ...chipsListaEnv(nombre, "devuelto", mov.devuelto)));
-    }).concat([renderAgregarCliente(porClienteEnv), renderAgregarPerdida()]))));
-  })(), /*#__PURE__*/React.createElement("button", {
+    }).concat([renderAgregarCliente(porClienteEnv), renderAgregarPerdida()])))));
+  })(),
+  /*#__PURE__*/React.createElement("button", {
     style: s.btnPrimary,
     onClick: () => {
       // Enviar a Emma Control los valores NETOS que se ven en esta pantalla:
@@ -4967,7 +4899,8 @@ function PlanillaDelDia({
       enviarIngresosAControl(true);
       onGuardar({...datos, efectivo: String(Math.round(cobEfectivo)), fiado: String(Math.round(cobFiado)), retenciones: String(cobTransDesc)});
     }
-  }, "Guardar planilla"), !yaCerrado ? /*#__PURE__*/React.createElement("button", {
+  }, "Guardar planilla"),
+  !yaCerrado ? /*#__PURE__*/React.createElement("button", {
     style: {
       width: "100%",
       padding: "14px",
