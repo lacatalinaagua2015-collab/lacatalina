@@ -3801,7 +3801,7 @@ function PlanillaDelDia({
       color: "var(--color-text-primary)"
     }
   }, totalVentaPlata ? fmt(totalVentaPlata).replace("$", "") : "—"), /*#__PURE__*/React.createElement("div", {
-    style: { textAlign: "right", paddingLeft: 6 }
+    style: { textAlign: "right", paddingLeft: 6, marginRight: -6 }
   },
     // 2026-12-22: pedido de Guillermo — este total ("Llenar") tiene que
     // resaltar más que el resto de la fila de Totales (incluida "Plata"):
