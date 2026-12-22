@@ -3769,6 +3769,7 @@ function PlanillaDelDia({
     style: {
       display: "grid",
       gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr",
+      gap: 8, // 2026-12-22: separación entre columnas para que el recuadro de "Llenar" no quede pegado al número de "Plata"
       padding: "8px 10px",
       background: "var(--color-background-tertiary)"
     }
@@ -3800,7 +3801,7 @@ function PlanillaDelDia({
       color: "var(--color-text-primary)"
     }
   }, totalVentaPlata ? fmt(totalVentaPlata).replace("$", "") : "—"), /*#__PURE__*/React.createElement("div", {
-    style: { textAlign: "right" }
+    style: { textAlign: "right", paddingLeft: 6 }
   },
     // 2026-12-22: pedido de Guillermo — este total ("Llenar") tiene que
     // resaltar más que el resto de la fila de Totales (incluida "Plata"):
