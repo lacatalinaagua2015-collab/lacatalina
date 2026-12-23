@@ -3695,8 +3695,8 @@ function PlanillaDelDia({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       display: "grid",
-      gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr",
-      gap: 8, // 2026-12-22: mismo gap que la fila de Totales, para que las columnas queden alineadas
+      gridTemplateColumns: "1.5fr 0.7fr 0.85fr 1fr 1.1fr", // 2026-12-23: columna "Llenos" más angosta (ahora el input es chico), resto corrido a la derecha
+      gap: 4,
       padding: "6px 10px",
       borderBottom: "0.5px solid var(--color-border-tertiary)"
     }
@@ -3715,8 +3715,8 @@ function PlanillaDelDia({
       key: p.id,
       style: {
         display: "grid",
-        gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr",
-        gap: 8, // 2026-12-22: mismo gap que el encabezado y la fila de Totales, para que las columnas queden alineadas
+        gridTemplateColumns: "1.5fr 0.7fr 0.85fr 1fr 1.1fr", // 2026-12-23: columna "Llenos" más angosta (ahora el input es chico), resto corrido a la derecha
+        gap: 4,
         padding: "6px 10px",
         borderBottom: "0.5px solid var(--color-border-tertiary)",
         alignItems: "center"
@@ -3736,8 +3736,12 @@ function PlanillaDelDia({
       type: "number",
       style: {
         ...s.inputNum,
-        width: "100%",
-        fontSize: 13
+        width: 56, // 2026-12-23: pedido de Guillermo — que el recuadro de "Llenos" sea del tamaño del número, no toda la columna
+        display: "block",
+        marginLeft: "auto",
+        fontSize: 13,
+        textAlign: "center",
+        padding: "6px 4px"
       },
       value: datos.productos[p.id]?.llenos || "",
       onChange: e => setProd(p.id, "llenos", e.target.value),
@@ -3770,9 +3774,9 @@ function PlanillaDelDia({
   }), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "grid",
-      gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr",
-      gap: 8, // 2026-12-22: separación entre columnas para que el recuadro de "Llenar" no quede pegado al número de "Plata"
-      padding: "8px 10px",
+      gridTemplateColumns: "1.5fr 0.7fr 0.85fr 1fr 1.1fr", // 2026-12-23: mismas proporciones que el encabezado y las filas, para que quede alineado
+      gap: 4,
+      padding: "8px 2px 8px 10px", // 2026-12-23: menos padding a la derecha, para que el recuadro de "Llenar" quede pegado al borde
       background: "var(--color-background-tertiary)"
     }
   }, /*#__PURE__*/React.createElement("div", {
@@ -3803,7 +3807,7 @@ function PlanillaDelDia({
       color: "var(--color-text-primary)"
     }
   }, totalVentaPlata ? fmt(totalVentaPlata).replace("$", "") : "—"), /*#__PURE__*/React.createElement("div", {
-    style: { textAlign: "right" }
+    style: { textAlign: "right", marginRight: -6 } // 2026-12-23: pegado al borde derecho de la tarjeta
   },
     // 2026-12-22: pedido de Guillermo — este total ("Llenar") tiene que
     // resaltar más que el resto de la fila de Totales (incluida "Plata"):
