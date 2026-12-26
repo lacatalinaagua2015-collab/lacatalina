@@ -368,6 +368,32 @@ function App() {
   // Se registra acá (lista aparte, sincronizada) y la Planilla del día lo
   // muestra como aviso en cualquier día posterior hasta que lo aplique.
   const [creditosSoderia, setCreditosSoderia] = useLS("cat_creditos_soderia_v1", []);
+  // Pedido de Guillermo (26/12/2026): cuando un día de reparto queda
+  // pendiente (ej. feriado, o no salió ese día) y decide NO visitar a
+  // todos esos clientes antes de que vuelva a tocarle ese día, puede
+  // "saltearlo" a mano para sacar el cartel rojo del Menú sin tener que
+  // marcar visitas falsas -- los clientes siguen disponibles para
+  // cargarles venta normalmente desde Clientes/Gestión.
+  // Append-only (nunca se edita ni se borra desde la UI): alcanza con
+  // unir por id, igual que perdidas/creditosSoderia.
+  const [diasSalteados, setDiasSalteados] = useLS("cat_dias_salteados_v1", []);
+  const registrarSalteoDia = (dia, fechaKey) => {
+    const id = dia + "_" + fechaKey;
+    setDiasSalteados(prev => {
+      if ((prev || []).some(s => s.id === id)) return prev;
+      const next = [...(prev || []), {
+        id,
+        dia,
+        fechaKey,
+        fecha: new Date().toISOString(),
+        _upd: Date.now()
+      }];
+      syncData({
+        diasSalteados: next
+      });
+      return next;
+    });
+  };
   const registrarCreditoSoderia = (item) => {
     setCreditosSoderia(prev => {
       const next = [...prev, {
@@ -1523,6 +1549,35 @@ function App() {
           }), 2000);
         }
       }
+      // ── Días salteados: MERGEAR por id (append-only, igual que perdidas) ──
+      if (data.diasSalteados?.length) {
+        const salteadosLocales = (() => {
+          try {
+            return JSON.parse(localStorage.getItem("cat_dias_salteados_v1") || "[]");
+          } catch {
+            return [];
+          }
+        })();
+        const porIdSalt = {};
+        (data.diasSalteados || []).forEach(s => {
+          porIdSalt[s.id] = s;
+        });
+        let cambiosLocalesSalt = 0;
+        salteadosLocales.forEach(s => {
+          if (!porIdSalt[s.id]) {
+            porIdSalt[s.id] = s;
+            cambiosLocalesSalt++;
+          }
+        });
+        const mergedSalt = Object.values(porIdSalt);
+        setDiasSalteados(mergedSalt);
+        if (cambiosLocalesSalt > 0) {
+          console.log("Merge: " + cambiosLocalesSalt + " días salteados locales más nuevos, sincronizando...");
+          setTimeout(() => syncData({
+            diasSalteados: mergedSalt
+          }), 2000);
+        }
+      }
       // ── Creditos sodería: MERGEAR por id + _upd (mismo criterio que perdidas) ──
       if (data.creditosSoderia?.length) {
         const creditosLocales = (() => {
@@ -1861,6 +1916,7 @@ function App() {
       zonasReparto,
       cargasDia,
       perdidas,
+      diasSalteados,
       // Faltaban acá: por eso no entraban ni al respaldo manual descargable
       // ni a lo que "Restaurar" vuelve a subir a la nube.
       dispMovs,
@@ -2458,6 +2514,7 @@ function App() {
         if (data.productos !== undefined) setProductos(data.productos || []);
         if (data.noVisitas !== undefined) setNoVisitas(data.noVisitas || []);
         if (data.perdidas !== undefined) setPerdidas(data.perdidas || []);
+        if (data.diasSalteados !== undefined) setDiasSalteados(data.diasSalteados || []);
         if (data.creditosSoderia !== undefined) setCreditosSoderia(data.creditosSoderia || []);
         if (data.recordatorios !== undefined) setRecordatorios(data.recordatorios || []);
         if (data.mantVeh !== undefined) localStorage.setItem("cat_mant_vehiculo_v1", JSON.stringify(_lcDedupMantVeh(data.mantVeh || [])));
@@ -4105,6 +4162,8 @@ function App() {
     onIngresar: () => irA("menu")
   }), pantalla === "menu" && /*#__PURE__*/React.createElement(MenuDias, {
     dias: DIAS,
+    diasSalteados: diasSalteados,
+    onSaltearDia: registrarSalteoDia,
     mostrarTransferencias: mostrarTransferencias,
     setMostrarTransferencias: setMostrarTransferencias,
     onDia: d => {

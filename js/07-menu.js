@@ -37,7 +37,9 @@ function MenuDias({
   onIrPlanillaDia,
   onVerDeudor,
   mostrarTransferencias,
-  setMostrarTransferencias
+  setMostrarTransferencias,
+  diasSalteados,
+  onSaltearDia
 }) {
   const [editandoZona, setEditandoZona] = React.useState(null);
   // Qué día tiene desplegada la lista de clientes en deuda (uno solo a la
@@ -161,12 +163,20 @@ function MenuDias({
     //   antes de las 12 → normal (azul) · 12 a 17 hs → naranja · 17 hs en
     //   adelante → rojo/pendiente. Si no es el día de hoy (quedó de un día
     //   anterior sin cerrar), directamente rojo: ya está vencido.
+    // Pedido de Guillermo (26/12/2026): si salteó a mano este día para
+    // esta fecha puntual (ej. feriado), no mostrar más el ícono -- queda
+    // como un día cualquiera, sin cartel. Si ese mismo día vuelve a quedar
+    // pendiente otra semana (nueva ultimaFechaKey), el cartel reaparece
+    // normal: el salteo es sólo para esa ocurrencia.
+    const salteadoEstaVez = (diasSalteados || []).some(s => s.dia === d && s.fechaKey === ultimaFechaKey);
+    if (salteadoEstaVez) return;
     const estado = completoD ? "listo" : !esHoyDia ? "rojo" : horaActual >= 17 ? "rojo" : horaActual >= 12 ? "naranja" : "normal";
     estadoPorDia[d] = {
       clientesD,
       visitadosD,
       completoD,
       fechaSesion,
+      ultimaFechaKey,
       estado
     };
   });
@@ -844,24 +854,54 @@ function MenuDias({
       style: { fontSize: 10, color: "var(--color-text-tertiary)", marginTop: 3 }
     }, totalClientes, " cliente", totalClientes !== 1 ? "s" : ""), cfg && React.createElement("div", {
       className: "lc-dia-badge",
+      style: {
+        marginTop: 8,
+        maxWidth: "100%",
+        boxSizing: "border-box",
+        display: "flex",
+        alignItems: "stretch",
+        background: cfg.bg,
+        border: cfg.border,
+        borderRadius: 8,
+        overflow: "hidden"
+      }
+    }, info.estado === "rojo" && onSaltearDia && React.createElement("div", {
+      onClick: e => {
+        e.stopPropagation();
+        if (window.confirm(`¿Saltear el reparto de ${d}? Los clientes van a seguir disponibles para cargarles venta en Clientes/Gestión como siempre.`)) {
+          onSaltearDia(d, info.ultimaFechaKey);
+        }
+      },
+      style: {
+        flex: "0 0 auto",
+        padding: "3px 7px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        color: cfg.subCol,
+        fontSize: 10,
+        fontWeight: 800,
+        borderRight: "1.5px solid rgba(255,255,255,0.35)",
+        cursor: "pointer"
+      }
+    }, "✕"), React.createElement("div", {
       onClick: e => {
         e.stopPropagation();
         info.completoD ? (onDiaResumen && onDiaResumen(d, info.fechaSesion)) : onDiaHoy(d, info.fechaSesion);
       },
       style: {
-        marginTop: 8,
-        background: cfg.bg,
-        border: cfg.border,
-        borderRadius: 8,
-        padding: "3px 10px",
+        flex: "1 1 auto",
+        minWidth: 0,
+        padding: "3px 8px",
         display: "flex",
         alignItems: "center",
+        justifyContent: "center",
         gap: 5,
         cursor: "pointer"
       }
     }, React.createElement("span", { style: { fontSize: 12 } }, cfg.icon), React.createElement("span", {
-      style: { fontSize: 9, fontWeight: 700, color: cfg.subCol }
-    }, sub)));
+      style: { fontSize: 9, fontWeight: 700, color: cfg.subCol, lineHeight: 1.25 }
+    }, sub))));
   };
   // Pedido del usuario (2026-10-24): Metalico tiene que ser completamente
   // distinto a Clasico y a Cubo -- los dias van en circulo (lista, no
@@ -939,15 +979,44 @@ function MenuDias({
     }, "⚠ ", fmt(totalDeuda)) : React.createElement("div", {
       style: { fontSize: 10.5, fontWeight: 700, color: "var(--color-text-success)", marginTop: 1 }
     }, "✓ Sin deudas"), cfg && React.createElement("div", {
-      onClick: () => { info.completoD ? (onDiaResumen && onDiaResumen(d, info.fechaSesion)) : onDiaHoy(d, info.fechaSesion); },
       style: {
         marginTop: 4,
+        maxWidth: "100%",
+        boxSizing: "border-box",
         display: "inline-flex",
-        alignItems: "center",
-        gap: 4,
+        alignItems: "stretch",
         background: cfg.bg,
         border: cfg.border,
         borderRadius: 999,
+        overflow: "hidden"
+      }
+    }, info.estado === "rojo" && onSaltearDia && React.createElement("div", {
+      onClick: e => {
+        e.stopPropagation();
+        if (window.confirm(`¿Saltear el reparto de ${d}? Los clientes van a seguir disponibles para cargarles venta en Clientes/Gestión como siempre.`)) {
+          onSaltearDia(d, info.ultimaFechaKey);
+        }
+      },
+      style: {
+        flex: "0 0 auto",
+        padding: "2px 7px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        color: cfg.subCol,
+        fontSize: 9,
+        fontWeight: 800,
+        borderRight: "1.5px solid rgba(255,255,255,0.35)",
+        cursor: "pointer"
+      }
+    }, "✕"), React.createElement("div", {
+      onClick: () => { info.completoD ? (onDiaResumen && onDiaResumen(d, info.fechaSesion)) : onDiaHoy(d, info.fechaSesion); },
+      style: {
+        flex: "1 1 auto",
+        minWidth: 0,
+        display: "flex",
+        alignItems: "center",
+        gap: 4,
         padding: "2px 8px",
         cursor: "pointer"
       }

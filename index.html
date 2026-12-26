@@ -315,7 +315,11 @@ var firebaseConfig = {
       // subiéndolo de vuelta. Sincronizándolas, un borrado pasa a ser una
       // decisión explícita que todos los dispositivos conocen y respetan.
       // Formato: {id:"<entidad>__<ref>", entidad, ref, esClave, ts}
-      tombstones:    function(it){ return it.id!=null ? String(it.id) : null; }
+      tombstones:    function(it){ return it.id!=null ? String(it.id) : null; },
+      // Dias de reparto salteados a mano (ej. Viernes feriado que Guillermo
+      // decide no hacer y saca del cartel rojo del Menu sin visitar a todos).
+      // Append-only, nunca se edita ni se borra -- alcanza con unir por id.
+      diasSalteados: function(it){ return it.id!=null ? String(it.id) : (String(it.dia)+'_'+String(it.fechaKey)); }
     };
     // Entidades tipo MAPA (objeto {clave:valor}) -> colección; docId = clave.
     var LC_MAPAS = ['planillas','cargasDia','zonasReparto'];
