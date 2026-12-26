@@ -1022,7 +1022,7 @@ function MenuDias({
       }
     }, React.createElement("span", { style: { fontSize: 10 } }, cfg.icon), React.createElement("span", {
       style: { fontSize: 8, fontWeight: 700, color: cfg.subCol }
-    }, sub))));
+    }, sub)))));
   };
   const notifItems = [];
   const esMetalico = estiloActual === "metalico";
