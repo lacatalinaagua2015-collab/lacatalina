@@ -529,20 +529,48 @@ function MenuDias({
         }
       }[info.estado];
       const sub = info.completoD ? "Listo" : `Faltan ${info.clientesD.length - info.visitadosD.length}`;
-      return /*#__PURE__*/React.createElement("button", {
+      // Pedido de Guillermo (26/12/2026): en rojo (pendiente vencido),
+      // sumar una ✕ adentro del mismo recuadro para poder saltear el día
+      // a mano sin visitar a todos los clientes -- un renglón finito
+      // arriba, separado del resto por una línea, dentro del mismo botón.
+      return /*#__PURE__*/React.createElement("div", {
         style: {
           background: cfg.bg,
           borderRadius: 12,
+          border: cfg.border,
+          minWidth: 56,
+          flexShrink: 0,
+          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column"
+        }
+      }, info.estado === "rojo" && onSaltearDia && /*#__PURE__*/React.createElement("div", {
+        onClick: e => {
+          e.stopPropagation();
+          if (window.confirm(`¿Saltear el reparto de ${d}? Los clientes van a seguir disponibles para cargarles venta en Clientes/Gestión como siempre.`)) {
+            onSaltearDia(d, info.ultimaFechaKey);
+          }
+        },
+        style: {
+          padding: "2px 0",
+          textAlign: "center",
+          fontSize: 10,
+          fontWeight: 800,
+          color: cfg.subCol,
+          borderBottom: "1.5px solid rgba(255,255,255,0.35)",
+          cursor: "pointer"
+        }
+      }, "✕"), /*#__PURE__*/React.createElement("button", {
+        style: {
+          background: "none",
+          border: "none",
           padding: "8px 10px",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
           gap: 2,
-          minWidth: 56,
-          border: cfg.border,
-          cursor: "pointer",
-          flexShrink: 0
+          cursor: "pointer"
         },
         onClick: () => info.completoD ? onDiaResumen && onDiaResumen(d, info.fechaSesion) : onDiaHoy(d, info.fechaSesion)
       }, /*#__PURE__*/React.createElement("span", {
@@ -563,7 +591,7 @@ function MenuDias({
           color: cfg.subCol,
           lineHeight: 1
         }
-      }, sub));
+      }, sub)));
     })()), editandoZona === d && /*#__PURE__*/React.createElement("div", {
       style: {
         background: "var(--color-background-secondary)",
