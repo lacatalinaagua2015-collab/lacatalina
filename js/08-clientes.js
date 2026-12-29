@@ -1200,7 +1200,28 @@ function ListaClientes({
     style: { fontSize: 16, fontWeight: 800, color: "var(--color-text-primary)" }
   }, contadorDia.envases[k]), /*#__PURE__*/React.createElement("span", {
     style: { fontSize: 9, color: "var(--color-text-tertiary)", fontWeight: 600 }
-  }, lbl)))))), filtrados.length === 0 && /*#__PURE__*/React.createElement("div", {
+  }, lbl))))), (diasAgregadosHoy || []).length > 0 && /*#__PURE__*/React.createElement(React.Fragment, null,
+    React.createElement("div", { style: { height: 1, background: "var(--color-border-tertiary)", margin: "12px 0 10px" } }),
+    React.createElement("div", {
+      style: {
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        background: "rgba(255,138,30,0.08)", border: "1px solid rgba(255,138,30,0.35)",
+        borderRadius: 10, padding: "7px 10px"
+      }
+    },
+      React.createElement("span", { style: { fontSize: 11, color: "#ff8a1e", fontWeight: 700 } }, "➕ De ", diasAgregadosHoy.join(", "), " (agregado)"),
+      React.createElement("span", { style: { fontSize: 14, color: "#ff8a1e", fontWeight: 800 } }, fmt(contadorDia.efectivoAgregado))
+    ),
+    React.createElement("div", {
+      style: {
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        marginTop: 9, paddingTop: 9, borderTop: "0.5px solid var(--color-border-tertiary)"
+      }
+    },
+      React.createElement("span", { style: { fontSize: 11, color: "var(--color-text-primary)", fontWeight: 700 } }, "Total efectivo"),
+      React.createElement("span", { style: { fontSize: 17, color: "var(--color-text-primary)", fontWeight: 800 } }, fmt(contadorDia.efectivo + contadorDia.efectivoAgregado))
+    )
+  )), filtrados.length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       textAlign: "center",
       padding: "40px 20px",
