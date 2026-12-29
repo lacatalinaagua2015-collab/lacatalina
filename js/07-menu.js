@@ -5472,6 +5472,7 @@ function AtajoPlanillaSemana({
   onSeleccionar,
   onMandarCobrosViejosEC,
   onMarcarCobrosYaRegistradosEC,
+  onIrResumenOtroDia,
   onVolver
 }) {
   // Pedido 13/12/2026: opción "Cobros fuera de su día" dentro de Planillas.
@@ -5600,12 +5601,28 @@ function AtajoPlanillaSemana({
     // y viceversa. Ahora exige fecha Y día — cada conteo sólo ve lo suyo.
     const ventaIdsDia = new Set((ventas || []).filter(v => v.fechaKey === fechaKey && v.dia === dia).map(v => v.clienteId));
     const noVisitaIdsDia = new Set((noVisitas || []).filter(n => n.fecha === fechaKey && n.dia === dia).map(n => n.clienteId));
+    // Pedido de Guillermo (29/12/2026): si este día se agregó manualmente a
+    // OTRA sesión ("Hacer otro reparto", ver _origenDia/_origenFecha en
+    // registrarVenta de 14-app.js), esos clientes SÍ fueron atendidos de
+    // verdad -- a diferencia del bug de contaminación del 2026-10-17 (una
+    // venta suelta con el día pisado por error), acá _origenDia/_origenFecha
+    // son un tag explícito que solo pone esa función, nunca una venta
+    // normal -- separado de ventaIdsDia para no tocar ese fix.
+    const entregadoOtroDiaAtajo = {};
+    ventas.filter(v => v._origenDia === dia && v._origenFecha === fechaKey).forEach(v => {
+      const key = `${v.dia}_${v.fechaKey}`;
+      if (!entregadoOtroDiaAtajo[key]) entregadoOtroDiaAtajo[key] = { dia: v.dia, fechaKey: v.fechaKey, clienteIds: new Set() };
+      entregadoOtroDiaAtajo[key].clienteIds.add(v.clienteId);
+    });
+    const gruposOtroDiaAtajo = Object.values(entregadoOtroDiaAtajo);
+    const ventaIdsOtroDiaAtajo = new Set(gruposOtroDiaAtajo.flatMap(g => [...g.clienteIds]));
     // VISITADOS: clientes ÚNICOS del día con alguna venta registrada. Se cuenta
     // por cliente y no por registro de venta a propósito: un cliente que no
     // compró pero pagó deuda vieja SÍ fue visitado (queda como venta _esCobro),
     // y un mismo cliente puede tener varios registros el mismo día (venta +
     // cobro, o la parte-transferencia de un pago mixto) sin ser dos visitas.
-    const visitados = clientesDia.filter(c => ventaIdsDia.has(c.id)).length;
+    const visitados = clientesDia.filter(c => ventaIdsDia.has(c.id) || ventaIdsOtroDiaAtajo.has(c.id)).length;
+    const resueltoOtroDia = gruposOtroDiaAtajo.length > 0 && !iniciada;
     // Marcados: no compraron pero quedaron registrados (no estaba / no quiso / salteado).
     const marcados = clientesDia.filter(c => !ventaIdsDia.has(c.id) && noVisitaIdsDia.has(c.id)).length;
     // Pendientes: ni venta ni marca — son los que faltó atender o marcar antes de cerrar.
