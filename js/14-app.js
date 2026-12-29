@@ -292,6 +292,12 @@ function App() {
     if (diaActual && !DIAS.includes(diaActual)) setDiaActual("");
   }, []);
   const [fechaActual, setFechaActual] = useLS("cat_fecha_actual", ""); // ISO date key YYYY-MM-DD
+  // Pedido de Guillermo (29/12/2026): resumen de solo lectura de un reparto
+  // atrasado que se atendio dentro de OTRA sesion (ver _origenDia/_origenFecha
+  // en registrarVenta) -- se llega desde SelectorFecha ("Fechas de visita")
+  // cuando una fecha quedo resuelta en otra sesion y nunca tuvo su propia
+  // planilla. Solo guarda que mostrar, no es un estado persistente.
+  const [resumenOtroDiaInfo, setResumenOtroDiaInfo] = React.useState(null);
   // Pedido de Guillermo (29/12/2026): al terminar de atender a todos los
   // clientes de hoy, poder sumar manualmente el reparto de OTRO día que
   // quedó atrasado (ej. Viernes por un feriado) a esta MISMA sesión, sin
