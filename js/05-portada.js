@@ -319,36 +319,7 @@ function SelectorFecha({
           color: "var(--color-text-tertiary)",
           transform: fechaExpandida === fk ? "rotate(90deg)" : "none"
         }
-      }, "→")), fechaExpandida === fk && /*#__PURE__*/React.createElement(React.Fragment, null, gruposOtroDia.map(g => {
-        const ventasDeEsteGrupo = ventas.filter(v => idsClientesDiaPortada.has(v.clienteId) && v.dia === g.dia && v.fechaKey === g.fechaKey);
-        const totalGrupo = ventasDeEsteGrupo.reduce((a, v) => a + (v.pagadoNum != null ? v.pagadoNum : v.neto || 0), 0);
-        const fObj = new Date(g.fechaKey + "T12:00:00");
-        return /*#__PURE__*/React.createElement("div", {
-          key: g.dia + "_" + g.fechaKey,
-          style: {
-            margin: "0 16px",
-            padding: "10px 12px",
-            background: "rgba(255,138,30,0.08)",
-            border: "1px solid rgba(255,138,30,0.3)",
-            borderRadius: 10,
-            marginTop: 6
-          }
-        }, /*#__PURE__*/React.createElement("div", {
-          style: { fontSize: 12, fontWeight: 700, color: "#ff8a1e", marginBottom: 6 }
-        }, "📦 No se atendió este día — se atendió el ", formatFecha(fObj), " (", g.dia, ")"), ventasDeEsteGrupo.map(v => /*#__PURE__*/React.createElement("div", {
-          key: v.id,
-          style: {
-            display: "flex", justifyContent: "space-between",
-            fontSize: 12.5, color: "var(--color-text-primary)", padding: "3px 0"
-          }
-        }, React.createElement("span", null, v.cliente), React.createElement("span", { style: { color: "var(--color-text-success)", fontWeight: 600 } }, "$", (v.pagadoNum != null ? v.pagadoNum : v.neto || 0).toLocaleString("es-AR")))), /*#__PURE__*/React.createElement("div", {
-          style: {
-            display: "flex", justifyContent: "space-between",
-            fontSize: 12.5, fontWeight: 700, color: "var(--color-text-primary)",
-            marginTop: 6, paddingTop: 6, borderTop: "0.5px solid rgba(255,138,30,0.3)"
-          }
-        }, React.createElement("span", null, "Total"), React.createElement("span", null, "$", totalGrupo.toLocaleString("es-AR"))));
-      }),
+      }, "→")),
       // Pedido de Guillermo (29/12/2026): si este día ya quedó resuelto
       // entero en otra sesión (hay grupos de "atendido otro día" y nunca se
       // inició una planilla propia acá), no mostrar "📋 Planilla"/"👥
