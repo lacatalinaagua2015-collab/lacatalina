@@ -328,17 +328,15 @@ function SelectorFecha({
           color: "var(--color-text-tertiary)",
           transform: fechaExpandida === fk ? "rotate(90deg)" : "none"
         }
-      }, "→")), fechaExpandida === fk && /*#__PURE__*/React.createElement(React.Fragment, null,
-      // Pedido de Guillermo (29/12/2026): si este día ya quedó resuelto
-      // entero en otra sesión (hay grupos de "atendido otro día" y nunca se
-      // inició una planilla propia acá), mostrar "📋 Planilla"/"👥
-      // Clientes" apuntando al resumen de solo lectura y a la lista de
-      // clientes (sin pedir "Inicio del reparto" para un día que ya no
-      // hace falta repartir de nuevo). Antes acá había además un detalle
-      // con cada cliente y su monto -- se sacó (29/12/2026, pedido de
-      // Guillermo): quedaba repetido, ese mismo detalle ya está en
-      // "📋 Planilla" (ResumenOtroDia).
-      (gruposOtroDia.length > 0 && !tienePlanilla) ? /*#__PURE__*/React.createElement("div", {
+      }, "→")), fechaExpandida === fk && (() => {
+      // Pedido de Guillermo (29/12/2026, 3er pedido): la fila de este día
+      // tiene que verse y funcionar IGUAL que cualquier otra (mismos
+      // botones Planilla/Clientes/General) -- lo único que cambia si está
+      // "atendido otro día" es a dónde apuntan Planilla (al resumen de
+      // solo lectura, no a la planilla real vacía) y Clientes (directo a
+      // la lista, sin pasar por "Inicio del reparto").
+      const esOtroDia = gruposOtroDia.length > 0 && !tienePlanilla;
+      return /*#__PURE__*/React.createElement("div", {
         style: {
           display: "flex",
           gap: 6,
@@ -355,17 +353,14 @@ function SelectorFecha({
           padding: "10px 8px",
           background: "var(--color-background-tertiary)"
         },
-        // Pedido de Guillermo (29/12/2026): en vez de esconder el botón
-        // (que antes llevaba a "Inicio del reparto" pidiendo cargar envases
-        // para un día que ya no hace falta repartir), ir directo al resumen
-        // de solo lectura con el detalle de lo que se atendió en otra sesión.
-        // Nota: se pasa solo dia/fechaKey de cada grupo (no las ventas ya
-        // filtradas) -- 14-app.js arma el detalle de ventas de nuevo en cada
-        // render, a partir del array de ventas siempre actualizado. Si se
-        // pasara un array ya filtrado acá, quedaría una foto fija: confirmar
-        // una transferencia o editar una venta en esa pantalla no se vería
-        // reflejado (bug real, encontrado al probar el flujo completo).
-        onClick: () => onIrResumenOtroDia(dia, fk, gruposOtroDia)
+        // Nota: si es "otro día", se pasa solo dia/fechaKey de cada grupo
+        // (no las ventas ya filtradas) -- 14-app.js arma el detalle de
+        // ventas de nuevo en cada render, a partir del array de ventas
+        // siempre actualizado. Si se pasara un array ya filtrado acá,
+        // quedaría una foto fija: confirmar una transferencia o editar una
+        // venta en esa pantalla no se vería reflejado (bug real, encontrado
+        // al probar el flujo completo).
+        onClick: () => esOtroDia ? onIrResumenOtroDia(dia, fk, gruposOtroDia) : onIrPlanilla(fk, f)
       }, /*#__PURE__*/React.createElement("div", {
         style: {
           fontSize: 13,
@@ -382,52 +377,7 @@ function SelectorFecha({
           padding: "10px 8px",
           background: "var(--color-background-tertiary)"
         },
-        // Pedido de Guillermo (29/12/2026): acá también hacía falta el
-        // botón de Clientes -- yendo directo a la lista, sin pasar por
-        // "Inicio del reparto" (3er parámetro onIrClientes avisa que se
-        // salte esa pantalla, ver 14-app.js).
-        onClick: () => onIrClientes(fk, f, { sinGate: true })
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 13,
-          fontWeight: 500,
-          color: "var(--color-text-primary)"
-        }
-      }, "👥 Clientes"))) : /*#__PURE__*/React.createElement("div", {
-        style: {
-          display: "flex",
-          gap: 6,
-          padding: "8px 16px",
-          borderBottom: "0.5px solid var(--color-border-tertiary)"
-        }
-      }, /*#__PURE__*/React.createElement("button", {
-        style: {
-          ...s.card,
-          margin: 0,
-          flex: 1,
-          cursor: "pointer",
-          textAlign: "center",
-          padding: "10px 8px",
-          background: "var(--color-background-tertiary)"
-        },
-        onClick: () => onIrPlanilla(fk, f)
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 13,
-          fontWeight: 500,
-          color: "var(--color-text-primary)"
-        }
-      }, "📋 Planilla")), /*#__PURE__*/React.createElement("button", {
-        style: {
-          ...s.card,
-          margin: 0,
-          flex: 1,
-          cursor: "pointer",
-          textAlign: "center",
-          padding: "10px 8px",
-          background: "var(--color-background-tertiary)"
-        },
-        onClick: () => onIrClientes(fk, f)
+        onClick: () => onIrClientes(fk, f, esOtroDia ? { sinGate: true } : undefined)
       }, /*#__PURE__*/React.createElement("div", {
         style: {
           fontSize: 13,
@@ -451,7 +401,8 @@ function SelectorFecha({
           fontWeight: 500,
           color: "var(--color-text-primary)"
         }
-      }, "📊 General")))));
+      }, "📊 General")));
+    })());
     })));
   }), /*#__PURE__*/React.createElement("div", {
     style: {
