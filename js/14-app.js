@@ -4427,13 +4427,16 @@ function App() {
       const yaIniciado = planillas[`${diaActual}_${fk}`]?.iniciado;
       irA(yaIniciado ? "planilla" : "inicioReparto");
     },
-    onIrClientes: (fk, fo) => {
+    onIrClientes: (fk, fo, opts) => {
       setFechaActual(fk);
       setFechaObj(fo);
       setOrigenFecha("clientes");
       setOrigenClientes(null);
+      // Pedido de Guillermo (29/12/2026): desde el botón "Clientes" de un
+      // día ya resuelto en otra sesión, ir directo a la lista -- no hace
+      // falta "Inicio del reparto" para un día que ya no hace falta repartir.
       const yaIniciado = planillas[`${diaActual}_${fk}`]?.iniciado;
-      irA(yaIniciado ? "clientes" : "inicioReparto");
+      irA((opts && opts.sinGate) || yaIniciado ? "clientes" : "inicioReparto");
     },
     onIrGeneral: fk => {
       setFechaActual(fk);
@@ -4639,7 +4642,7 @@ function App() {
       const yaIniciado = planillas[`${diaActual}_${fk}`]?.iniciado;
       irA(yaIniciado ? "planilla" : "inicioReparto");
     },
-    onIrClientes: (fk, fo) => {
+    onIrClientes: (fk, fo, opts) => {
       setFechaActual(fk);
       setFechaObj(fo);
       setOrigenFecha("clientes");
@@ -4648,8 +4651,10 @@ function App() {
       setOrigenClientes(null);
       // Si el camión ya se cargó ese día, no repetir "Inicio del reparto" —
       // ir directo a la lista de clientes (mismo criterio que selectorFechaPlanilla).
+      // Pedido de Guillermo (29/12/2026): igual si es un día ya resuelto en
+      // otra sesión (botón "Clientes" avisa con sinGate).
       const yaIniciado = planillas[`${diaActual}_${fk}`]?.iniciado;
-      irA(yaIniciado ? "clientes" : "inicioReparto");
+      irA((opts && opts.sinGate) || yaIniciado ? "clientes" : "inicioReparto");
     },
     onIrGeneral: fk => {
       setFechaActual(fk);
