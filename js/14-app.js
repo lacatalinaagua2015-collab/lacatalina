@@ -4410,6 +4410,7 @@ function App() {
   // ya sin uso ahí — y "Volver" de los dos SelectorFecha) a destinos reales.
   pantalla === "selectorFechaPlanilla" && /*#__PURE__*/React.createElement(SelectorFecha, {
     dia: diaActual,
+    clientes: clientes,
     planillas: planillas,
     ventas: ventas,
     noVisitas: noVisitas,
@@ -4624,6 +4625,7 @@ function App() {
     onVolver: () => irA(resumenOtroDiaInfo.volverA || "selectorFechaPlanilla")
   }), pantalla === "selectorFechaClientes" && /*#__PURE__*/React.createElement(SelectorFecha, {
     dia: diaActual,
+    clientes: clientes,
     planillas: planillas,
     ventas: ventas,
     noVisitas: noVisitas,

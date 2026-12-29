@@ -112,6 +112,7 @@ function hoyKey() {
 }
 function SelectorFecha({
   dia,
+  clientes,
   planillas,
   ventas,
   noVisitas,
