@@ -319,7 +319,7 @@ function SelectorFecha({
           transform: fechaExpandida === fk ? "rotate(90deg)" : "none"
         }
       }, "→")), fechaExpandida === fk && /*#__PURE__*/React.createElement(React.Fragment, null, gruposOtroDia.map(g => {
-        const ventasDeEsteGrupo = ventas.filter(v => v._origenDia === dia && v._origenFecha === fk && v.dia === g.dia && v.fechaKey === g.fechaKey);
+        const ventasDeEsteGrupo = ventas.filter(v => idsClientesDiaPortada.has(v.clienteId) && v.dia === g.dia && v.fechaKey === g.fechaKey);
         const totalGrupo = ventasDeEsteGrupo.reduce((a, v) => a + (v.pagadoNum != null ? v.pagadoNum : v.neto || 0), 0);
         const fObj = new Date(g.fechaKey + "T12:00:00");
         return /*#__PURE__*/React.createElement("div", {

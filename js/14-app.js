@@ -4560,11 +4560,19 @@ function App() {
     // actualizado) -- así confirmar una transferencia, editar o eliminar
     // una venta desde acá se refleja al toque, en vez de quedar una foto
     // fija de cómo estaba todo al entrar a esta pantalla.
-    grupos: (resumenOtroDiaInfo.grupos || []).map(g => ({
-      dia: g.dia,
-      fechaKey: g.fechaKey,
-      ventas: ventas.filter(v => v._origenDia === resumenOtroDiaInfo.dia && v._origenFecha === resumenOtroDiaInfo.fecha && v.dia === g.dia && v.fechaKey === g.fechaKey)
-    })),
+    grupos: (resumenOtroDiaInfo.grupos || []).map(g => {
+      // 29/12/2026, 2do pedido de Guillermo: no exigir la marca
+      // _origenDia/_origenFecha (sólo la pone "Hacer otro reparto") -- acá
+      // entra cualquier venta de un cliente de este día que haya quedado
+      // en esta sesión puntual (g.dia/g.fechaKey), sin importar el camino
+      // por el que se cargó.
+      const idsClientesResumen = new Set(clientes.filter(c => c.dia === resumenOtroDiaInfo.dia).map(c => c.id));
+      return {
+        dia: g.dia,
+        fechaKey: g.fechaKey,
+        ventas: ventas.filter(v => idsClientesResumen.has(v.clienteId) && v.dia === g.dia && v.fechaKey === g.fechaKey)
+      };
+    }),
     productos: productos,
     clientes: clientes,
     noVisitas: noVisitas,
