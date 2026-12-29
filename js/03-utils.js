@@ -166,6 +166,45 @@ function calcResumenDiaPlanilla(dia, fecha, ventas, clientes) {
     totalCobrado: cobEfectivo + cobTransNeto
   };
 }
+// Pedido de Guillermo (29/12/2026): al terminar el reparto de un día (ej.
+// Martes), poder sumar manualmente el de OTRO día que quedó atrasado (ej.
+// Viernes, por un feriado) a la MISMA planilla de hoy, sin tener que volver
+// a cargar el camión. Para armar el selector hace falta saber, para un día
+// cualquiera, cuántos clientes le quedan sin atender -- misma lógica que el
+// cartel rojo del Menú (estadoPorDia en 07-menu.js), pero sin la ventana de
+// "sólo esta semana" (ahí se oculta a propósito pasada una semana para no
+// acumular íconos; acá, al revés, justamente se busca poder alcanzar un día
+// de la semana pasada) y sin el color/hora del cartel, que no hacen falta.
+function clientesPendientesDeDia(dia, clientes, ventas, noVisitas) {
+  const hoy0 = (() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  })();
+  const hoyFechaKey = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
+  const dowTarget = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"].indexOf(dia);
+  const cur = new Date(hoy0);
+  while (cur.getDay() !== dowTarget) cur.setDate(cur.getDate() - 1);
+  const ultimaFechaKey = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+  // Mismo cálculo que noLeTocaQuincenal de 08-clientes.js / estadoPorDia de
+  // 07-menu.js, usando la fecha de ESTE día de la semana como referencia.
+  const noLeTocaQuincenal = c => {
+    if (c.frecuencia !== "quincenal") return false;
+    const reales = (ventas || []).filter(v => v.clienteId === c.id && !v._esCobro && !v._esAjuste && !v._esAjusteEnvases && !v._esCambio && !v._esMixtoTrans && v.fechaKey);
+    if (!reales.length) return false;
+    const ultimaFk = reales.reduce((a, v) => v.fechaKey > a ? v.fechaKey : a, reales[0].fechaKey);
+    const diasDesde = Math.floor((new Date(ultimaFechaKey + "T12:00:00") - new Date(ultimaFk + "T12:00:00")) / 86400000);
+    return diasDesde < 10;
+  };
+  const clientesD = (clientes || []).filter(c => c.dia === dia && !c._retirado && c.creadoFecha !== hoyFechaKey && !noLeTocaQuincenal(c));
+  const ventasDIds = new Set((ventas || []).filter(v => v.fechaKey >= ultimaFechaKey).map(v => v.clienteId));
+  const noVisitasDIds = new Set((noVisitas || []).filter(v => v.fecha >= ultimaFechaKey && (v.motivo === "noesta2" || v.motivo === "noquiso")).map(v => v.clienteId));
+  const pendientes = clientesD.filter(c => !ventasDIds.has(c.id) && !noVisitasDIds.has(c.id));
+  return { ultimaFechaKey, pendientes };
+}
 function debounceSave(fn) {
   _saveQueue = fn;
   if (_saveTimer) clearTimeout(_saveTimer);
