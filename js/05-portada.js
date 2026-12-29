@@ -377,7 +377,13 @@ function SelectorFecha({
           padding: "10px 8px",
           background: "var(--color-background-tertiary)"
         },
-        onClick: () => onIrClientes(fk, f, esOtroDia ? { sinGate: true } : undefined)
+        // Pedido de Guillermo (29/12/2026, 3er pedido): la lista de
+        // Clientes filtra ventas por fechaActual exacta (08-clientes.js) --
+        // si es "otro día", hay que mandarla con la fecha REAL en la que
+        // se cargaron esas ventas (la de la sesión que las absorbió), no
+        // con la fecha propia archivada, para que ahí también cuente bien
+        // quién ya fue atendido.
+        onClick: () => esOtroDia ? onIrClientes(gruposOtroDia[0].fechaKey, new Date(gruposOtroDia[0].fechaKey + "T12:00:00"), { sinGate: true }) : onIrClientes(fk, f)
       }, /*#__PURE__*/React.createElement("div", {
         style: {
           fontSize: 13,
