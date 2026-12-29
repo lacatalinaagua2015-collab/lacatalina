@@ -292,6 +292,28 @@ function App() {
     if (diaActual && !DIAS.includes(diaActual)) setDiaActual("");
   }, []);
   const [fechaActual, setFechaActual] = useLS("cat_fecha_actual", ""); // ISO date key YYYY-MM-DD
+  // Pedido de Guillermo (29/12/2026): al terminar de atender a todos los
+  // clientes de hoy, poder sumar manualmente el reparto de OTRO día que
+  // quedó atrasado (ej. Viernes por un feriado) a esta MISMA sesión, sin
+  // tener que cargar el camión de nuevo ("Inicio del reparto") para ese
+  // otro día. Guarda, por día+fecha de HOY, qué otros días se agregaron.
+  // Solo local (no sincroniza a la nube): es una comodidad de la sesión de
+  // reparto en curso, no un dato de negocio.
+  const [arrastreManual, setArrastreManual] = useLS("cat_arrastre_manual_v1", {});
+  const claveSesionArrastre = `${diaActual}_${fechaActual}`;
+  const diasAgregadosHoy = arrastreManual[claveSesionArrastre] || [];
+  const agregarOtroReparto = dia => {
+    setArrastreManual(prev => ({
+      ...prev,
+      [claveSesionArrastre]: [...(prev[claveSesionArrastre] || []), dia]
+    }));
+  };
+  const quitarOtroReparto = dia => {
+    setArrastreManual(prev => ({
+      ...prev,
+      [claveSesionArrastre]: (prev[claveSesionArrastre] || []).filter(d => d !== dia)
+    }));
+  };
   const [fechaObj, setFechaObj] = useState(null);
   // De donde vino la seleccion de fecha ("planilla" o "clientes") - para que
   // el paso de "Inicio del reparto" (cuando el dia aun no se cargo) sepa a
@@ -4590,8 +4612,24 @@ function App() {
     // sin comprar) — ya no se le reparte, sale de la lista del día.
     clientes: clientes.filter(c => c.dia === diaActual && !c._retirado),
     // Pedido de Guillermo (2026-12-09): cada día muestra SOLO sus propios
-    // clientes, sin arrastrar pendientes de otro día. Desactivado.
-    clientesArrastrados: [],
+    // clientes, sin arrastrar pendientes de otro día -- ESO sigue así por
+    // default. Pedido de Guillermo (29/12/2026): lo que sí se agrega acá es
+    // un arrastre MANUAL y explícito (él elige el día y aprieta un botón),
+    // para poder sumar un reparto atrasado a la sesión de hoy sin tener que
+    // cargar el camión de nuevo.
+    clientesArrastrados: diasAgregadosHoy.flatMap(d => {
+      const { ultimaFechaKey, pendientes } = clientesPendientesDeDia(d, clientes, ventas, noVisitas);
+      return pendientes.map(c => ({ ...c, _arrastreDia: d, _arrastreFecha: ultimaFechaKey }));
+    }),
+    diasParaAgregar: DIAS.filter(d => d !== diaActual && !diasAgregadosHoy.includes(d)).map(d => {
+      const { cantidad } = (() => {
+        const r = clientesPendientesDeDia(d, clientes, ventas, noVisitas);
+        return { cantidad: r.pendientes.length };
+      })();
+      return { dia: d, cantidad };
+    }).filter(x => x.cantidad > 0),
+    onAgregarOtroReparto: agregarOtroReparto,
+    onQuitarOtroReparto: quitarOtroReparto,
     dia: diaActual,
     fecha: fechaActual,
     // Pedido de Guillermo (2026-12-09): un cliente de este día que se

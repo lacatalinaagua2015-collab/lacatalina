@@ -746,9 +746,16 @@ function ListaClientes({
   onPlanilla,
   onPerdida,
   onPerdidaCliente,
-  onRetirarCliente
+  onRetirarCliente,
+  diasParaAgregar,
+  onAgregarOtroReparto,
+  onQuitarOtroReparto
 }) {
   const [busqueda, setBusqueda] = useState("");
+  // Pedido de Guillermo (29/12/2026): selector de "¿qué reparto atrasado
+  // agregás?", que aparece recién cuando ya terminó con todos los clientes
+  // de hoy (ver botón "➕ Hacer otro reparto" más abajo).
+  const [mostrarSelectorOtroReparto, setMostrarSelectorOtroReparto] = useState(false);
   // 25/11/2026: pedido de Guillermo -- achicar la cabecera de "Clientes del
   // día": Buscar / Ruta y mapa / Nuevo en una sola fila compacta de 3
   // columnas, en vez de 3 filas separadas (buscador + fila de 4 botones +
