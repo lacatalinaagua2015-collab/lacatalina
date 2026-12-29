@@ -187,13 +187,23 @@ function SelectorFecha({
   // propias -- antes mostraba "sin datos" como si nunca se hubiera
   // atendido, siendo que sí se atendió, solo que otro día. Agrupamos esas
   // ventas por en qué sesión (día+fecha real) quedaron, para avisar acá.
+  // 29/12/2026, 2do pedido de Guillermo: contar por CLIENTE, no por la
+  // marca _origenDia (esa marca sólo la pone "Hacer otro reparto" -- una
+  // venta cargada por cualquier otro camino a un cliente de este día tiene
+  // que contar igual). Por cada fecha propia de este día (fkOrig) sin
+  // planilla propia iniciada, se agrupan las ventas de sus clientes que
+  // caigan en una sesión DISTINTA a la propia.
+  const idsClientesDiaPortada = new Set(clientes.filter(c => c.dia === dia).map(c => c.id));
   const entregadoOtroDiaPorFecha = {};
-  ventas.filter(v => v._origenDia === dia && v._origenFecha).forEach(v => {
-    const fkOrig = v._origenFecha;
-    const key = `${v.dia}_${v.fechaKey}`;
-    if (!entregadoOtroDiaPorFecha[fkOrig]) entregadoOtroDiaPorFecha[fkOrig] = {};
-    if (!entregadoOtroDiaPorFecha[fkOrig][key]) entregadoOtroDiaPorFecha[fkOrig][key] = { dia: v.dia, fechaKey: v.fechaKey, cantidad: 0 };
-    entregadoOtroDiaPorFecha[fkOrig][key].cantidad++;
+  fechas.forEach(f => {
+    const fkOrig = fechaKey(f);
+    if (planillas[`${dia}_${fkOrig}`]) return; // ya tiene su propia planilla, no es "otro día"
+    ventas.filter(v => idsClientesDiaPortada.has(v.clienteId) && v.fechaKey >= fkOrig && !(v.dia === dia && v.fechaKey === fkOrig)).forEach(v => {
+      const key = `${v.dia}_${v.fechaKey}`;
+      if (!entregadoOtroDiaPorFecha[fkOrig]) entregadoOtroDiaPorFecha[fkOrig] = {};
+      if (!entregadoOtroDiaPorFecha[fkOrig][key]) entregadoOtroDiaPorFecha[fkOrig][key] = { dia: v.dia, fechaKey: v.fechaKey, cantidad: 0 };
+      entregadoOtroDiaPorFecha[fkOrig][key].cantidad++;
+    });
   });
   const visitasPorFecha = {};
   (noVisitas || []).filter(v => v.dia === dia).forEach(v => {

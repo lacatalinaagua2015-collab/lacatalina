@@ -182,8 +182,15 @@ function MenuDias({
     // toca ventaIdsDia/completoD (ya cuentan bien estos casos), esto es
     // sólo para decidir A DÓNDE navega el tap.
     const plPropia = (planillas || {})[`${d}_${fechaSesion}`];
+    // 29/12/2026, 2do pedido de Guillermo: no alcanza con mirar
+    // _origenDia/_origenFecha (eso sólo lo pone "Hacer otro reparto") --
+    // una venta a un cliente de este día cargada por CUALQUIER camino
+    // (ej. entrando directo a "Clientes" de este día) tiene que contar
+    // igual. Por eso acá se busca por CLIENTE: cualquier venta de un
+    // cliente de este día que no sea la sesión propia de este día.
+    const idsClientesDMenu = new Set(clientesD.map(c => c.id));
     const entregadoOtroDiaMenu = {};
-    (ventas || []).filter(v => v._origenDia === d && v._origenFecha === ultimaFechaKey).forEach(v => {
+    (ventas || []).filter(v => idsClientesDMenu.has(v.clienteId) && v.fechaKey >= ultimaFechaKey && !(v.dia === d && v.fechaKey === fechaSesion)).forEach(v => {
       const key = `${v.dia}_${v.fechaKey}`;
       if (!entregadoOtroDiaMenu[key]) entregadoOtroDiaMenu[key] = { dia: v.dia, fechaKey: v.fechaKey, clienteIds: new Set() };
       entregadoOtroDiaMenu[key].clienteIds.add(v.clienteId);
@@ -5629,8 +5636,13 @@ function AtajoPlanillaSemana({
     // venta suelta con el día pisado por error), acá _origenDia/_origenFecha
     // son un tag explícito que solo pone esa función, nunca una venta
     // normal -- separado de ventaIdsDia para no tocar ese fix.
+    // 29/12/2026, 2do pedido de Guillermo: contar por CLIENTE, no por la
+    // marca _origenDia (esa marca sólo la pone "Hacer otro reparto" -- una
+    // venta cargada por cualquier otro camino a un cliente de este día
+    // tiene que contar igual).
+    const idsClientesDiaAtajo = new Set(clientesDia.map(c => c.id));
     const entregadoOtroDiaAtajo = {};
-    ventas.filter(v => v._origenDia === dia && v._origenFecha === fechaKey).forEach(v => {
+    ventas.filter(v => idsClientesDiaAtajo.has(v.clienteId) && v.fechaKey >= fechaKey && !(v.dia === dia && v.fechaKey === fechaKey)).forEach(v => {
       const key = `${v.dia}_${v.fechaKey}`;
       if (!entregadoOtroDiaAtajo[key]) entregadoOtroDiaAtajo[key] = { dia: v.dia, fechaKey: v.fechaKey, clienteIds: new Set() };
       entregadoOtroDiaAtajo[key].clienteIds.add(v.clienteId);
