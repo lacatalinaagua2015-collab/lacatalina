@@ -29,6 +29,7 @@ function MenuDias({
   onSetZona,
   onDiaHoy,
   onDiaResumen,
+  onIrResumenOtroDia,
   noVisitas,
   onFiados,
   onMapaClientes,
@@ -171,13 +172,33 @@ function MenuDias({
     const salteadoEstaVez = (diasSalteados || []).some(s => s.dia === d && s.fechaKey === ultimaFechaKey);
     if (salteadoEstaVez) return;
     const estado = completoD ? "listo" : !esHoyDia ? "rojo" : horaActual >= 17 ? "rojo" : horaActual >= 12 ? "naranja" : "normal";
+    // Pedido de Guillermo (29/12/2026): si este día se resolvió entero
+    // dentro de la sesión de OTRO día ("Hacer otro reparto"), tocar su
+    // recuadro acá en el Menú tiene que llevar al resumen de ese reparto
+    // (ResumenOtroDia) en vez de "Inicio del reparto" (no tiene sentido
+    // pedirle que cargue envases para un día que ya se repartió entero) ni
+    // de la planilla real vacía (nunca se creó una planilla propia para
+    // este día). Mismo criterio aditivo que en AtajoPlanillaSemana: no se
+    // toca ventaIdsDia/completoD (ya cuentan bien estos casos), esto es
+    // sólo para decidir A DÓNDE navega el tap.
+    const plPropia = (planillas || {})[`${d}_${fechaSesion}`];
+    const entregadoOtroDiaMenu = {};
+    (ventas || []).filter(v => v._origenDia === d && v._origenFecha === ultimaFechaKey).forEach(v => {
+      const key = `${v.dia}_${v.fechaKey}`;
+      if (!entregadoOtroDiaMenu[key]) entregadoOtroDiaMenu[key] = { dia: v.dia, fechaKey: v.fechaKey, clienteIds: new Set() };
+      entregadoOtroDiaMenu[key].clienteIds.add(v.clienteId);
+    });
+    const gruposOtroDiaMenu = Object.values(entregadoOtroDiaMenu);
+    const resueltoOtroDiaMenu = completoD && gruposOtroDiaMenu.length > 0 && !(plPropia && plPropia.iniciado);
     estadoPorDia[d] = {
       clientesD,
       visitadosD,
       completoD,
       fechaSesion,
       ultimaFechaKey,
-      estado
+      estado,
+      resueltoOtroDiaMenu,
+      gruposOtroDiaMenu
     };
   });
   // Notificaciones (Recordatorios pendientes / Transferencias sin confirmar):
@@ -572,7 +593,7 @@ function MenuDias({
           gap: 2,
           cursor: "pointer"
         },
-        onClick: () => info.completoD ? onDiaResumen && onDiaResumen(d, info.fechaSesion) : onDiaHoy(d, info.fechaSesion)
+        onClick: () => info.resueltoOtroDiaMenu ? (onIrResumenOtroDia && onIrResumenOtroDia(d, info.fechaSesion, info.gruposOtroDiaMenu)) : info.completoD ? onDiaResumen && onDiaResumen(d, info.fechaSesion) : onDiaHoy(d, info.fechaSesion)
       }, /*#__PURE__*/React.createElement("span", {
         style: {
           fontSize: 16
@@ -915,7 +936,7 @@ function MenuDias({
     }, "✕"), React.createElement("div", {
       onClick: e => {
         e.stopPropagation();
-        info.completoD ? (onDiaResumen && onDiaResumen(d, info.fechaSesion)) : onDiaHoy(d, info.fechaSesion);
+        info.resueltoOtroDiaMenu ? (onIrResumenOtroDia && onIrResumenOtroDia(d, info.fechaSesion, info.gruposOtroDiaMenu)) : info.completoD ? (onDiaResumen && onDiaResumen(d, info.fechaSesion)) : onDiaHoy(d, info.fechaSesion);
       },
       style: {
         flex: "1 1 auto",
@@ -1038,7 +1059,7 @@ function MenuDias({
         cursor: "pointer"
       }
     }, "✕"), React.createElement("div", {
-      onClick: () => { info.completoD ? (onDiaResumen && onDiaResumen(d, info.fechaSesion)) : onDiaHoy(d, info.fechaSesion); },
+      onClick: () => { info.resueltoOtroDiaMenu ? (onIrResumenOtroDia && onIrResumenOtroDia(d, info.fechaSesion, info.gruposOtroDiaMenu)) : info.completoD ? (onDiaResumen && onDiaResumen(d, info.fechaSesion)) : onDiaHoy(d, info.fechaSesion); },
       style: {
         flex: "1 1 auto",
         minWidth: 0,
