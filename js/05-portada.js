@@ -206,6 +206,15 @@ function SelectorFecha({
       entregadoOtroDiaPorFecha[fkOrig][key].cantidad++;
     });
   });
+  // Pedido de Guillermo (29/12/2026, 3er pedido): el contador verde
+  // "N entregas" tiene que incluir también lo vendido en otra sesión --
+  // antes esas ventas quedaban contadas en el día real en que se
+  // registraron (ej. 29/12), no en la fecha propia (25/12), así que acá
+  // aparecía en 0.
+  Object.keys(entregadoOtroDiaPorFecha).forEach(fkOrig => {
+    const totalOtroDia = Object.values(entregadoOtroDiaPorFecha[fkOrig]).reduce((a, g) => a + g.cantidad, 0);
+    ventasPorFecha[fkOrig] = (ventasPorFecha[fkOrig] || 0) + totalOtroDia;
+  });
   const visitasPorFecha = {};
   (noVisitas || []).filter(v => v.dia === dia).forEach(v => {
     visitasPorFecha[v.fecha] = (visitasPorFecha[v.fecha] || 0) + 1;
