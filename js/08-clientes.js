@@ -1071,8 +1071,14 @@ function ListaClientes({
   }, [ventas]);
   // Props estables para ClienteCard (ver comentario arriba de su definición) —
   // spreadeadas en cada React.createElement(ClienteCard, {key, ...cardProps(c)}).
-  const cardProps = c => ({
-    c, atendidos, noVMap, visitados, clienteExpandidoId, setClienteExpandidoId, pendientes, clienteMoviendo, setClienteMoviendo, moverCliente, onSeleccionar, recordatorios, ventas, fecha, onConfirmarTransfer, onPasarAEfectivo, todasVentas, marcarNoVisita, onGuardarVenta, productos, onNoQuiereConEnvases, onCambiarDispenserCliente, onQuitarNoVisita, clientes, onReordenar, onRetirarCliente, onPerdidaCliente
+  // Pedido de Guillermo (29/12/2026): en el grupo "Pendientes de <dia
+  // agregado>" el salto automático al siguiente cliente (ver
+  // irAlSiguientePendiente en ClienteCard) no andaba -- porque SIEMPRE se le
+  // pasaba la lista `pendientes` de HOY (la de abajo), y esos clientes
+  // agregados no están ahí. Por eso ahora cardProps acepta una lista de
+  // pendientes opcional para pasar la del grupo correspondiente.
+  const cardProps = (c, listaPendientes) => ({
+    c, atendidos, noVMap, visitados, clienteExpandidoId, setClienteExpandidoId, pendientes: listaPendientes || pendientes, clienteMoviendo, setClienteMoviendo, moverCliente, onSeleccionar, recordatorios, ventas, fecha, onConfirmarTransfer, onPasarAEfectivo, todasVentas, marcarNoVisita, onGuardarVenta, productos, onNoQuiereConEnvases, onCambiarDispenserCliente, onQuitarNoVisita, clientes, onReordenar, onRetirarCliente, onPerdidaCliente
   });
   return /*#__PURE__*/React.createElement("div", {
     style: s.screen
@@ -1260,7 +1266,7 @@ function ListaClientes({
       onClick: () => onQuitarOtroReparto(k)
     }, "quitar")), grupos[k].items.map(c => /*#__PURE__*/React.createElement(ClienteCard, {
       key: "arr_" + c.id,
-      ...cardProps(c)
+      ...cardProps(c, grupos[k].items)
     }))));
   })(), pendientesNormales.length > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
     style: s.sectionTitle
