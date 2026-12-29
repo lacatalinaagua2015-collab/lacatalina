@@ -5638,7 +5638,11 @@ function AtajoPlanillaSemana({
     return /*#__PURE__*/React.createElement("div", {
       key: fechaKey + "_" + dia,
       role: "button",
-      onClick: () => onSeleccionar(fechaKey, dia),
+      // Pedido de Guillermo (29/12/2026): si este día ya se resolvió entero
+      // dentro de otra sesión (ver resueltoOtroDia más arriba) y nunca tuvo
+      // su propia planilla, ir al resumen de solo lectura en vez de abrir
+      // una "Planilla" vacía para un día que nunca arrancó.
+      onClick: () => resueltoOtroDia ? onIrResumenOtroDia(dia, fechaKey, gruposOtroDiaAtajo) : onSeleccionar(fechaKey, dia),
       style: {
         ...s.card,
         margin: 0,
@@ -5662,7 +5666,13 @@ function AtajoPlanillaSemana({
         marginTop: 2,
         textTransform: "capitalize"
       }
-    }, label, totalClientes ? ` · ${visitados}/${totalClientes} visitados` : ""), cierreNoRegistrado && /*#__PURE__*/React.createElement("div", {
+    }, label, totalClientes ? ` · ${visitados}/${totalClientes} visitados` : ""), resueltoOtroDia && /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: "#ff8a1e",
+        marginTop: 2
+      }
+    }, "📦 Atendido el ", gruposOtroDiaAtajo.map(g => `${g.dia.toLowerCase()} ${new Date(g.fechaKey + "T12:00:00").toLocaleDateString("es-AR", { day: "numeric", month: "short" })}`).join(" y ")), cierreNoRegistrado && /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 11,
         color: "var(--color-text-tertiary)",
@@ -5696,7 +5706,15 @@ function AtajoPlanillaSemana({
         alignItems: "center",
         gap: 8
       }
-    }, cerrada ? /*#__PURE__*/React.createElement("span", {
+    }, resueltoOtroDia ? /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 11,
+        padding: "3px 8px",
+        borderRadius: 20,
+        background: "rgba(255,138,30,0.18)",
+        color: "#ff8a1e"
+      }
+    }, "✅ Atendido") : cerrada ? /*#__PURE__*/React.createElement("span", {
       style: {
         fontSize: 11,
         padding: "3px 8px",

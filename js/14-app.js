@@ -4379,6 +4379,10 @@ function App() {
       setOrigenFecha("atajo");
       irA("planilla");
     },
+    onIrResumenOtroDia: (diaArg, fk, grupos) => {
+      setResumenOtroDiaInfo({ dia: diaArg, fecha: fk, grupos, volverA: "atajoPlanillaSemana" });
+      irA("resumenOtroDia");
+    },
     onVolver: () => irA("menu")
   }),
   // "diaPrincipal" (pantalla intermedia Planilla/Clientes) fue reemplazada
