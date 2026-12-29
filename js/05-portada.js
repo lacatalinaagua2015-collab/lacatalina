@@ -59,7 +59,18 @@ function Portada({
       marginTop: 4,
       maxWidth: 240
     }
-  }, "💡 Instalá la app: menú del navegador → \"Agregar a pantalla de inicio\""));
+  }, "💡 Instalá la app: menú del navegador → \"Agregar a pantalla de inicio\""), /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: "fixed",
+      bottom: 10,
+      left: 0,
+      right: 0,
+      textAlign: "center",
+      fontSize: 11,
+      color: "var(--color-text-secondary)",
+      opacity: 0.6
+    }
+  }, "Versión ", typeof APP_VERSION !== "undefined" ? APP_VERSION : "?"));
 }
 
 // ── Generador de fechas por día de semana ────────────────────────────────────
