@@ -4621,13 +4621,14 @@ function App() {
       const { ultimaFechaKey, pendientes } = clientesPendientesDeDia(d, clientes, ventas, noVisitas);
       return pendientes.map(c => ({ ...c, _arrastreDia: d, _arrastreFecha: ultimaFechaKey }));
     }),
+    // Lista TODOS los demás días (no solo los que tienen pendientes), para
+    // que el desplegable permita elegir cualquiera -- pero ordenados con
+    // el/los días con reparto atrasado primero, así el desplegable ya
+    // arranca mostrando el que más probablemente querés agregar.
     diasParaAgregar: DIAS.filter(d => d !== diaActual && !diasAgregadosHoy.includes(d)).map(d => {
-      const { cantidad } = (() => {
-        const r = clientesPendientesDeDia(d, clientes, ventas, noVisitas);
-        return { cantidad: r.pendientes.length };
-      })();
-      return { dia: d, cantidad };
-    }).filter(x => x.cantidad > 0),
+      const r = clientesPendientesDeDia(d, clientes, ventas, noVisitas);
+      return { dia: d, cantidad: r.pendientes.length };
+    }).sort((a, b) => b.cantidad - a.cantidad),
     onAgregarOtroReparto: agregarOtroReparto,
     onQuitarOtroReparto: quitarOtroReparto,
     dia: diaActual,
