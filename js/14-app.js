@@ -3068,19 +3068,23 @@ function App() {
     // La ventaTr solo existe para el flujo de confirmacion de transferencia, sin impacto en saldo
     const montoParaCalc = opcionSaldo === "mixto_ef" && montoTrans2 > 0 ? String(Number(montoPagado) + montoTrans2) : montoPagado;
     const calc = calcVenta(detalle, pagoReal, montoParaCalc, saldoAplicado, productos);
+    // Pedido de Guillermo (29/12/2026): si este cliente es de un día
+    // ATRASADO que se agregó manualmente a la sesión de hoy (ver
+    // "agregarOtroReparto" / clientesArrastrados), guardamos de dónde vino:
+    // _origenDia (el día de semana, ej. "Viernes") Y _origenFecha (la fecha
+    // puntual que le tocaba, ej. 2026-12-25) -- separado de "dia"/"fechaKey"
+    // (que siguen siendo los de HOY a propósito, para que cuente bien en
+    // caja/stock). Con esto "Fechas de visita" puede avisar en esa fecha
+    // puntual que no se atendió ese día sino otro, y mostrar el detalle.
+    const esDiaAgregado = c.dia && c.dia !== diaActual && (diasAgregadosHoy || []).includes(c.dia);
+    const origenFechaInfo = esDiaAgregado ? clientesPendientesDeDia(c.dia, clientes, ventas, noVisitas) : null;
     const nuevaVenta = {
       id: Date.now(),
       clienteId: c.id,
       cliente: c.nombre,
       dia: diaActual,
-      // Pedido de Guillermo (29/12/2026): si este cliente es de un día
-      // ATRASADO que se agregó manualmente a la sesión de hoy (ver
-      // "agregarOtroReparto" / clientesArrastrados), guardamos de dónde
-      // vino en _origenDia -- separado de "dia" (que sigue siendo HOY a
-      // propósito, para que cuente bien en caja/stock). Sirve solo para
-      // poder separar el efectivo cobrado "de hoy" vs. "del agregado" en
-      // el resumen de Clientes; no afecta nada más.
-      _origenDia: (c.dia && c.dia !== diaActual && (diasAgregadosHoy || []).includes(c.dia)) ? c.dia : undefined,
+      _origenDia: esDiaAgregado ? c.dia : undefined,
+      _origenFecha: esDiaAgregado ? origenFechaInfo.ultimaFechaKey : undefined,
       // BUG REPORTADO 03/12/2026 (caso real: "Bueno Lucía"): acá siempre se
       // usaba la fecha REAL del sistema (new Date()), sin importar qué día
       // se estaba trabajando. Si Guillermo cambiaba el selector a un día
