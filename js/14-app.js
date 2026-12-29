@@ -4421,6 +4421,10 @@ function App() {
       setFechaActual(fk);
       irA("planillaGeneral");
     },
+    onIrResumenOtroDia: (diaArg, fk, grupos) => {
+      setResumenOtroDiaInfo({ dia: diaArg, fecha: fk, grupos, volverA: "selectorFechaPlanilla" });
+      irA("resumenOtroDia");
+    },
     onVolver: () => irA("menu")
   }), pantalla === "planillaGeneral" && /*#__PURE__*/React.createElement(PlanillaGeneral, {
     fecha: fechaActual,
@@ -4532,6 +4536,59 @@ function App() {
       setRutaDiariaVenta(false);
       irA("venta");
     }
+  }), pantalla === "resumenOtroDia" && resumenOtroDiaInfo && /*#__PURE__*/React.createElement(ResumenOtroDia, {
+    dia: resumenOtroDiaInfo.dia,
+    fecha: resumenOtroDiaInfo.fecha,
+    grupos: resumenOtroDiaInfo.grupos,
+    productos: productos,
+    clientes: clientes,
+    noVisitas: noVisitas,
+    todasLasVentas: ventas,
+    // Mismas funciones reales que usa la Planilla normal (07-menu.js) --
+    // estas son ventas y clientes reales, no datos de mentira, así que
+    // confirmar transferencias / editar / eliminar / etc. tiene que
+    // funcionar exactamente igual acá.
+    onEditarVenta: editarVenta,
+    onEliminarVenta: eliminarVenta,
+    onEditarCliente: (id, cambios) => {
+      const antes = clientes.find(c => c.id === id);
+      saveClientes(prev => prev.map(c => c.id === id ? {
+        ...c,
+        ...cambios
+      } : c));
+      if (antes) ajustarStockFijoCliente(antes, { ...antes, ...cambios });
+    },
+    onPerdidaCliente: registrarPerdidaCliente,
+    onConfirmarTransfer: (clienteId, ventaId) => {
+      saveVentas(prev => prev.map(v => v.id === ventaId ? {
+        ...v,
+        transConfirmada: !v.transConfirmada,
+        _upd: Date.now()
+      } : v));
+    },
+    onPasarAEfectivo: pasarTransferenciaAEfectivo,
+    onEditarMontoCobro: editarMontoCobro,
+    onEditarMontoVenta: editarMontoVenta,
+    onRegistrarNoVisita: (clienteId, motivo) => {
+      saveNoVisitas(prev => [...(prev || []).filter(v => !(v.clienteId === clienteId && v.dia === resumenOtroDiaInfo.dia && v.fecha === resumenOtroDiaInfo.fecha)), {
+        clienteId,
+        dia: resumenOtroDiaInfo.dia,
+        fecha: resumenOtroDiaInfo.fecha,
+        motivo,
+        _upd: Date.now()
+      }]);
+    },
+    onQuitarNoVisita: clienteId => {
+      registrarTombstoneNoVisita(clienteId, resumenOtroDiaInfo.dia, resumenOtroDiaInfo.fecha);
+      saveNoVisitas(prev => (prev || []).filter(v => !(v.clienteId === clienteId && v.dia === resumenOtroDiaInfo.dia && v.fecha === resumenOtroDiaInfo.fecha)));
+    },
+    onCargarVenta: clienteId => {
+      setClienteId(clienteId);
+      setVolverVentaA(resumenOtroDiaInfo.volverA || "selectorFechaPlanilla");
+      setRutaDiariaVenta(false);
+      irA("venta");
+    },
+    onVolver: () => irA(resumenOtroDiaInfo.volverA || "selectorFechaPlanilla")
   }), pantalla === "selectorFechaClientes" && /*#__PURE__*/React.createElement(SelectorFecha, {
     dia: diaActual,
     planillas: planillas,
@@ -4562,6 +4619,10 @@ function App() {
     onIrGeneral: fk => {
       setFechaActual(fk);
       irA("planillaGeneral");
+    },
+    onIrResumenOtroDia: (diaArg, fk, grupos) => {
+      setResumenOtroDiaInfo({ dia: diaArg, fecha: fk, grupos, volverA: "selectorFechaClientes" });
+      irA("resumenOtroDia");
     },
     onVolver: () => irA("menu")
   }), pantalla === "inicioReparto" && /*#__PURE__*/React.createElement(InicioReparto, {
