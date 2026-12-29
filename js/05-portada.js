@@ -107,6 +107,7 @@ function SelectorFecha({
   onIrPlanilla,
   onIrClientes,
   onIrGeneral,
+  onIrResumenOtroDia,
   onVolver
 }) {
   // getFechasDelAnio solo da las fechas reales que coinciden con el día de
@@ -331,7 +332,39 @@ function SelectorFecha({
       // inició una planilla propia acá), no mostrar "📋 Planilla"/"👥
       // Clientes" -- llevaban a "Inicio del reparto" pidiendo cargar
       // envases para un día que ya no hace falta repartir de nuevo.
-      !(gruposOtroDia.length > 0 && !tienePlanilla) && /*#__PURE__*/React.createElement("div", {
+      (gruposOtroDia.length > 0 && !tienePlanilla) ? /*#__PURE__*/React.createElement("div", {
+        style: {
+          display: "flex",
+          gap: 6,
+          padding: "8px 16px",
+          borderBottom: "0.5px solid var(--color-border-tertiary)"
+        }
+      }, /*#__PURE__*/React.createElement("button", {
+        style: {
+          ...s.card,
+          margin: 0,
+          flex: 1,
+          cursor: "pointer",
+          textAlign: "center",
+          padding: "10px 8px",
+          background: "var(--color-background-tertiary)"
+        },
+        // Pedido de Guillermo (29/12/2026): en vez de esconder el botón
+        // (que antes llevaba a "Inicio del reparto" pidiendo cargar envases
+        // para un día que ya no hace falta repartir), ir directo al resumen
+        // de solo lectura con el detalle de lo que se atendió en otra sesión.
+        onClick: () => onIrResumenOtroDia(dia, fk, gruposOtroDia.map(g => ({
+          dia: g.dia,
+          fechaKey: g.fechaKey,
+          ventas: ventas.filter(v => v._origenDia === dia && v._origenFecha === fk && v.dia === g.dia && v.fechaKey === g.fechaKey)
+        })))
+      }, /*#__PURE__*/React.createElement("div", {
+        style: {
+          fontSize: 13,
+          fontWeight: 500,
+          color: "var(--color-text-primary)"
+        }
+      }, "📋 Planilla"))) : /*#__PURE__*/React.createElement("div", {
         style: {
           display: "flex",
           gap: 6,
