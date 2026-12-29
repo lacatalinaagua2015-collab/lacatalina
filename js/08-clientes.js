@@ -1218,12 +1218,17 @@ function ListaClientes({
     });
     return Object.keys(grupos).map(k => /*#__PURE__*/React.createElement(React.Fragment, {
       key: "arrastre_" + k
+    }, /*#__PURE__*/React.createElement("div", {
+      style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
         ...s.sectionTitle,
         color: "#fca5a5"
       }
-    }, "⏪ Pendientes de ", k, " ", grupos[k].fecha, " (", grupos[k].items.length, ")"), grupos[k].items.map(c => /*#__PURE__*/React.createElement(ClienteCard, {
+    }, "⏪ Pendientes de ", k, " ", grupos[k].fecha, " (", grupos[k].items.length, ")"), onQuitarOtroReparto && /*#__PURE__*/React.createElement("span", {
+      style: { fontSize: 11, color: "var(--color-text-tertiary)", textDecoration: "underline", cursor: "pointer" },
+      onClick: () => onQuitarOtroReparto(k)
+    }, "quitar")), grupos[k].items.map(c => /*#__PURE__*/React.createElement(ClienteCard, {
       key: "arr_" + c.id,
       ...cardProps(c)
     }))));
@@ -1296,7 +1301,74 @@ function ListaClientes({
       gap: 8
     },
     onClick: onPlanilla
-  }, "✅ Todos registrados · Ir a la planilla del día →")), rutaSugerida && /*#__PURE__*/React.createElement(RutaSugeridaModal, {
+  }, "✅ Todos registrados · Ir a la planilla del día →"), (diasParaAgregar || []).length > 0 && /*#__PURE__*/React.createElement("button", {
+    style: {
+      width: "100%",
+      marginTop: 10,
+      background: "#122338",
+      color: "#8fc7ff",
+      border: "2px solid #5daaff",
+      borderRadius: 12,
+      padding: "13px 20px",
+      fontSize: 14,
+      fontWeight: 700,
+      cursor: "pointer",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8
+    },
+    onClick: () => setMostrarSelectorOtroReparto(true)
+  }, "➕ Hacer otro reparto")), mostrarSelectorOtroReparto && /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: "fixed",
+      inset: 0,
+      background: "rgba(0,0,0,0.55)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      zIndex: 50,
+      padding: 20
+    },
+    onClick: () => setMostrarSelectorOtroReparto(false)
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "var(--color-background-secondary)",
+      border: "1px solid var(--color-border-secondary)",
+      borderRadius: 14,
+      padding: 18,
+      width: "100%",
+      maxWidth: 340
+    },
+    onClick: e => e.stopPropagation()
+  }, /*#__PURE__*/React.createElement("div", {
+    style: { fontSize: 14, fontWeight: 800, color: "var(--color-text-primary)", marginBottom: 12 }
+  }, "¿Qué reparto atrasado agregás?"), (diasParaAgregar || []).map(({ dia: diaExtra, cantidad }) => /*#__PURE__*/React.createElement("button", {
+    key: diaExtra,
+    style: {
+      width: "100%",
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      background: "var(--color-background-tertiary)",
+      border: "1px solid var(--color-border-tertiary)",
+      borderRadius: 10,
+      padding: "11px 14px",
+      marginBottom: 8,
+      cursor: "pointer"
+    },
+    onClick: () => {
+      onAgregarOtroReparto && onAgregarOtroReparto(diaExtra);
+      setMostrarSelectorOtroReparto(false);
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: { fontSize: 13, fontWeight: 700, color: "var(--color-text-primary)" }
+  }, diaExtra), /*#__PURE__*/React.createElement("span", {
+    style: { fontSize: 11.5, color: "var(--color-text-danger)" }
+  }, "faltan ", cantidad))), /*#__PURE__*/React.createElement("button", {
+    style: { ...s.btn, width: "100%", marginTop: 4 },
+    onClick: () => setMostrarSelectorOtroReparto(false)
+  }, "Cancelar"))), rutaSugerida && /*#__PURE__*/React.createElement(RutaSugeridaModal, {
     rutaSugerida: rutaSugerida,
     onCerrar: () => setRutaSugerida(null),
     onAplicar: aplicarRutaSugerida
