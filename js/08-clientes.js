@@ -722,6 +722,7 @@ function ListaClientes({
   // se carguen acá quedan con el día y fecha de HOY (dia/fecha de abajo, los
   // de la pantalla), no con el día original — así lo pidió Guillermo.
   clientesArrastrados,
+  diasAgregadosHoy,
   dia,
   fecha,
   ventas,
@@ -1045,13 +1046,20 @@ function ListaClientes({
   // Planilla). Envases = solo entregas reales de hoy (se excluyen cobros
   // de deuda, ajustes y la parte-transferencia de un pago mixto, que no
   // representan envases físicamente entregados hoy).
+  // Pedido de Guillermo (29/12/2026): cuando hay un reparto atrasado
+  // agregado a la sesion (ver diasAgregadosHoy / _origenDia en
+  // registrarVenta de 14-app.js), separar el efectivo cobrado "de hoy"
+  // (propio) del efectivo cobrado del dia que se agrego -- para que
+  // sepa mas o menos cual es cual, antes de ver el total de los dos.
   const contadorDia = React.useMemo(() => {
     let efectivo = 0;
+    let efectivoAgregado = 0;
     const envases = { soda: 0, b10: 0, b20: 0 };
     (ventas || []).forEach(v => {
       if (v.pago === "contado") {
         const esMixto = (Number(v.montoTrans) || 0) > 0;
-        efectivo += esMixto ? (Number(v.montoEfec) || 0) : ((v.pagadoNum != null ? v.pagadoNum : v.neto) || 0);
+        const monto = esMixto ? (Number(v.montoEfec) || 0) : ((v.pagadoNum != null ? v.pagadoNum : v.neto) || 0);
+        if (v._origenDia) efectivoAgregado += monto;else efectivo += monto;
       }
       if (v._esCobro || v._esAjuste || v._esMixtoTrans) return;
       (v.detalle || []).forEach(d => {
@@ -1059,7 +1067,7 @@ function ListaClientes({
         if (d.nombre === "Sifón 1.5L") envases.soda += cant;else if (d.nombre === "Bidón 10L") envases.b10 += cant;else if (d.nombre === "Bidón 20L") envases.b20 += cant;
       });
     });
-    return { efectivo, envases };
+    return { efectivo, efectivoAgregado, envases };
   }, [ventas]);
   // Props estables para ClienteCard (ver comentario arriba de su definición) —
   // spreadeadas en cada React.createElement(ClienteCard, {key, ...cardProps(c)}).
