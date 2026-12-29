@@ -4296,6 +4296,10 @@ function App() {
       setOrigenFecha("menu");
       irA("planilla");
     },
+    onIrResumenOtroDia: (diaArg, fk, grupos) => {
+      setResumenOtroDiaInfo({ dia: diaArg, fecha: fk, grupos, volverA: "menu" });
+      irA("resumenOtroDia");
+    },
     noVisitas: noVisitas || [],
     onFiados: () => irA("fiadosPendientes"),
     onMapaClientes: () => irA("mapaClientes"),
