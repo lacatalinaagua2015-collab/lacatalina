@@ -319,12 +319,16 @@ function SelectorFecha({
           color: "var(--color-text-tertiary)",
           transform: fechaExpandida === fk ? "rotate(90deg)" : "none"
         }
-      }, "→")),
+      }, "→")), fechaExpandida === fk && /*#__PURE__*/React.createElement(React.Fragment, null,
       // Pedido de Guillermo (29/12/2026): si este día ya quedó resuelto
       // entero en otra sesión (hay grupos de "atendido otro día" y nunca se
-      // inició una planilla propia acá), no mostrar "📋 Planilla"/"👥
-      // Clientes" -- llevaban a "Inicio del reparto" pidiendo cargar
-      // envases para un día que ya no hace falta repartir de nuevo.
+      // inició una planilla propia acá), mostrar "📋 Planilla"/"👥
+      // Clientes" apuntando al resumen de solo lectura y a la lista de
+      // clientes (sin pedir "Inicio del reparto" para un día que ya no
+      // hace falta repartir de nuevo). Antes acá había además un detalle
+      // con cada cliente y su monto -- se sacó (29/12/2026, pedido de
+      // Guillermo): quedaba repetido, ese mismo detalle ya está en
+      // "📋 Planilla" (ResumenOtroDia).
       (gruposOtroDia.length > 0 && !tienePlanilla) ? /*#__PURE__*/React.createElement("div", {
         style: {
           display: "flex",
@@ -359,7 +363,28 @@ function SelectorFecha({
           fontWeight: 500,
           color: "var(--color-text-primary)"
         }
-      }, "📋 Planilla"))) : /*#__PURE__*/React.createElement("div", {
+      }, "📋 Planilla")), /*#__PURE__*/React.createElement("button", {
+        style: {
+          ...s.card,
+          margin: 0,
+          flex: 1,
+          cursor: "pointer",
+          textAlign: "center",
+          padding: "10px 8px",
+          background: "var(--color-background-tertiary)"
+        },
+        // Pedido de Guillermo (29/12/2026): acá también hacía falta el
+        // botón de Clientes -- yendo directo a la lista, sin pasar por
+        // "Inicio del reparto" (3er parámetro onIrClientes avisa que se
+        // salte esa pantalla, ver 14-app.js).
+        onClick: () => onIrClientes(fk, f, { sinGate: true })
+      }, /*#__PURE__*/React.createElement("div", {
+        style: {
+          fontSize: 13,
+          fontWeight: 500,
+          color: "var(--color-text-primary)"
+        }
+      }, "👥 Clientes"))) : /*#__PURE__*/React.createElement("div", {
         style: {
           display: "flex",
           gap: 6,
