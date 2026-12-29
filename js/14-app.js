@@ -2,6 +2,15 @@
 // ◆  14-app.js — Componente App principal
 // ════════════════════════════════════════════════════════════════════
 
+// Versión visible de la app — pedido de Guillermo (29/12/2026): no había
+// forma de saber, mirando la app, si una actualización subida a GitHub ya
+// llegó al dispositivo o si sigue viendo una versión vieja. Se muestra en
+// la pantalla de Ingresar y en el Menú. BUMPEAR ESTE NÚMERO (y el mismo en
+// sw.js, const CACHE) cada vez que se sube un cambio real — si en el
+// celular/PC aparece un número viejo después de recargar, significa que la
+// actualización todavía no llegó.
+const APP_VERSION = "v247";
+
 // Al cobrar una deuda, marca las ventas fiado más viejas del cliente como
 // pagadas (o parcialmente pagadas) en orden FIFO, hasta agotar el monto
 // cobrado. No toca ventas que no sean fiado, ni cobros/ajustes/cambios.
@@ -5999,7 +6008,14 @@ function AuthGate({
       lineHeight: 1.5,
       textAlign: "center"
     }
-  }, aviso)));
+  }, aviso), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 16,
+      textAlign: "center",
+      fontSize: 11,
+      color: "#5a6b7a"
+    }
+  }, "Versión ", APP_VERSION)));
 }
 
 // ── Pantalla de Diagnóstico: muestra los últimos errores registrados ──────────
