@@ -756,6 +756,7 @@ function ListaClientes({
   // agregás?", que aparece recién cuando ya terminó con todos los clientes
   // de hoy (ver botón "➕ Hacer otro reparto" más abajo).
   const [mostrarSelectorOtroReparto, setMostrarSelectorOtroReparto] = useState(false);
+  const [diaSeleccionadoExtra, setDiaSeleccionadoExtra] = useState("");
   // 25/11/2026: pedido de Guillermo -- achicar la cabecera de "Clientes del
   // día": Buscar / Ruta y mapa / Nuevo en una sola fila compacta de 3
   // columnas, en vez de 3 filas separadas (buscador + fila de 4 botones +
@@ -1301,7 +1302,7 @@ function ListaClientes({
       gap: 8
     },
     onClick: onPlanilla
-  }, "✅ Todos registrados · Ir a la planilla del día →"), (diasParaAgregar || []).length > 0 && /*#__PURE__*/React.createElement("button", {
+  }, "✅ Todos registrados · Ir a la planilla del día →"), (diasParaAgregar || []).some(x => x.cantidad > 0) && /*#__PURE__*/React.createElement("button", {
     style: {
       width: "100%",
       marginTop: 10,
@@ -1319,7 +1320,10 @@ function ListaClientes({
       gap: 8,
       boxShadow: "0 2px 10px rgba(255,138,30,0.35)"
     },
-    onClick: () => setMostrarSelectorOtroReparto(true)
+    onClick: () => {
+      setDiaSeleccionadoExtra((diasParaAgregar || [])[0]?.dia || "");
+      setMostrarSelectorOtroReparto(true);
+    }
   }, "➕ Hacer otro reparto")), mostrarSelectorOtroReparto && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "fixed",
@@ -1344,29 +1348,44 @@ function ListaClientes({
     onClick: e => e.stopPropagation()
   }, /*#__PURE__*/React.createElement("div", {
     style: { fontSize: 14, fontWeight: 800, color: "var(--color-text-primary)", marginBottom: 12 }
-  }, "¿Qué reparto atrasado agregás?"), (diasParaAgregar || []).map(({ dia: diaExtra, cantidad }) => /*#__PURE__*/React.createElement("button", {
-    key: diaExtra,
+  }, "¿Qué reparto atrasado agregás?"), /*#__PURE__*/React.createElement("select", {
+    value: diaSeleccionadoExtra,
+    onChange: e => setDiaSeleccionadoExtra(e.target.value),
     style: {
       width: "100%",
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      background: "var(--color-background-tertiary)",
-      border: "1px solid var(--color-border-tertiary)",
+      padding: "11px 12px",
       borderRadius: 10,
-      padding: "11px 14px",
-      marginBottom: 8,
-      cursor: "pointer"
+      border: "1px solid var(--color-border-tertiary)",
+      background: "var(--color-background-tertiary)",
+      color: "var(--color-text-primary)",
+      fontSize: 14,
+      fontWeight: 700,
+      marginBottom: 12,
+      boxSizing: "border-box"
+    }
+  }, (diasParaAgregar || []).map(({ dia: diaExtra, cantidad }) => /*#__PURE__*/React.createElement("option", {
+    key: diaExtra,
+    value: diaExtra
+  }, diaExtra, cantidad > 0 ? ` · faltan ${cantidad}` : " · sin pendientes"))), /*#__PURE__*/React.createElement("button", {
+    style: {
+      width: "100%",
+      background: "#ff8a1e",
+      color: "#1a1000",
+      border: "none",
+      borderRadius: 10,
+      padding: "12px 14px",
+      fontSize: 14,
+      fontWeight: 800,
+      cursor: "pointer",
+      marginBottom: 8
     },
+    disabled: !diaSeleccionadoExtra,
     onClick: () => {
-      onAgregarOtroReparto && onAgregarOtroReparto(diaExtra);
+      if (!diaSeleccionadoExtra) return;
+      onAgregarOtroReparto && onAgregarOtroReparto(diaSeleccionadoExtra);
       setMostrarSelectorOtroReparto(false);
     }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: { fontSize: 13, fontWeight: 700, color: "var(--color-text-primary)" }
-  }, diaExtra), /*#__PURE__*/React.createElement("span", {
-    style: { fontSize: 11.5, color: "var(--color-text-danger)" }
-  }, "faltan ", cantidad))), /*#__PURE__*/React.createElement("button", {
+  }, "Agregar"), /*#__PURE__*/React.createElement("button", {
     style: { ...s.btn, width: "100%", marginTop: 4 },
     onClick: () => setMostrarSelectorOtroReparto(false)
   }, "Cancelar"))), rutaSugerida && /*#__PURE__*/React.createElement(RutaSugeridaModal, {
