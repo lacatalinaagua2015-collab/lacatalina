@@ -1305,18 +1305,19 @@ function ListaClientes({
     style: {
       width: "100%",
       marginTop: 10,
-      background: "#122338",
-      color: "#8fc7ff",
-      border: "2px solid #5daaff",
+      background: "#ff8a1e",
+      color: "#1a1000",
+      border: "none",
       borderRadius: 12,
       padding: "13px 20px",
-      fontSize: 14,
-      fontWeight: 700,
+      fontSize: 15,
+      fontWeight: 800,
       cursor: "pointer",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      gap: 8
+      gap: 8,
+      boxShadow: "0 2px 10px rgba(255,138,30,0.35)"
     },
     onClick: () => setMostrarSelectorOtroReparto(true)
   }, "➕ Hacer otro reparto")), mostrarSelectorOtroReparto && /*#__PURE__*/React.createElement("div", {
