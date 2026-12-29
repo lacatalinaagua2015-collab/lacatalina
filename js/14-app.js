@@ -3073,6 +3073,14 @@ function App() {
       clienteId: c.id,
       cliente: c.nombre,
       dia: diaActual,
+      // Pedido de Guillermo (29/12/2026): si este cliente es de un día
+      // ATRASADO que se agregó manualmente a la sesión de hoy (ver
+      // "agregarOtroReparto" / clientesArrastrados), guardamos de dónde
+      // vino en _origenDia -- separado de "dia" (que sigue siendo HOY a
+      // propósito, para que cuente bien en caja/stock). Sirve solo para
+      // poder separar el efectivo cobrado "de hoy" vs. "del agregado" en
+      // el resumen de Clientes; no afecta nada más.
+      _origenDia: (c.dia && c.dia !== diaActual && (diasAgregadosHoy || []).includes(c.dia)) ? c.dia : undefined,
       // BUG REPORTADO 03/12/2026 (caso real: "Bueno Lucía"): acá siempre se
       // usaba la fecha REAL del sistema (new Date()), sin importar qué día
       // se estaba trabajando. Si Guillermo cambiaba el selector a un día
