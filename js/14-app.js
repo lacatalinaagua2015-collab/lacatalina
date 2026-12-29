@@ -4625,6 +4625,7 @@ function App() {
     // un arrastre MANUAL y explícito (él elige el día y aprieta un botón),
     // para poder sumar un reparto atrasado a la sesión de hoy sin tener que
     // cargar el camión de nuevo.
+    diasAgregadosHoy: diasAgregadosHoy,
     clientesArrastrados: diasAgregadosHoy.flatMap(d => {
       const { ultimaFechaKey, pendientes } = clientesPendientesDeDia(d, clientes, ventas, noVisitas);
       return pendientes.map(c => ({ ...c, _arrastreDia: d, _arrastreFecha: ultimaFechaKey }));
