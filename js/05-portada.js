@@ -353,11 +353,13 @@ function SelectorFecha({
         // (que antes llevaba a "Inicio del reparto" pidiendo cargar envases
         // para un día que ya no hace falta repartir), ir directo al resumen
         // de solo lectura con el detalle de lo que se atendió en otra sesión.
-        onClick: () => onIrResumenOtroDia(dia, fk, gruposOtroDia.map(g => ({
-          dia: g.dia,
-          fechaKey: g.fechaKey,
-          ventas: ventas.filter(v => v._origenDia === dia && v._origenFecha === fk && v.dia === g.dia && v.fechaKey === g.fechaKey)
-        })))
+        // Nota: se pasa solo dia/fechaKey de cada grupo (no las ventas ya
+        // filtradas) -- 14-app.js arma el detalle de ventas de nuevo en cada
+        // render, a partir del array de ventas siempre actualizado. Si se
+        // pasara un array ya filtrado acá, quedaría una foto fija: confirmar
+        // una transferencia o editar una venta en esa pantalla no se vería
+        // reflejado (bug real, encontrado al probar el flujo completo).
+        onClick: () => onIrResumenOtroDia(dia, fk, gruposOtroDia)
       }, /*#__PURE__*/React.createElement("div", {
         style: {
           fontSize: 13,

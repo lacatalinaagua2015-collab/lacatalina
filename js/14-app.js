@@ -4539,7 +4539,15 @@ function App() {
   }), pantalla === "resumenOtroDia" && resumenOtroDiaInfo && /*#__PURE__*/React.createElement(ResumenOtroDia, {
     dia: resumenOtroDiaInfo.dia,
     fecha: resumenOtroDiaInfo.fecha,
-    grupos: resumenOtroDiaInfo.grupos,
+    // Se arma de nuevo en cada render a partir de "ventas" (siempre
+    // actualizado) -- así confirmar una transferencia, editar o eliminar
+    // una venta desde acá se refleja al toque, en vez de quedar una foto
+    // fija de cómo estaba todo al entrar a esta pantalla.
+    grupos: (resumenOtroDiaInfo.grupos || []).map(g => ({
+      dia: g.dia,
+      fechaKey: g.fechaKey,
+      ventas: ventas.filter(v => v._origenDia === resumenOtroDiaInfo.dia && v._origenFecha === resumenOtroDiaInfo.fecha && v.dia === g.dia && v.fechaKey === g.fechaKey)
+    })),
     productos: productos,
     clientes: clientes,
     noVisitas: noVisitas,
