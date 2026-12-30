@@ -778,7 +778,7 @@ function MenuDias({
     fn: onStock
   }, {
     ico: "📊",
-    lbl: "Ganancia neta",
+    lbl: "Ganancia",
     fn: onGananciaNeta
   }, {
     ico: "⚙️",
