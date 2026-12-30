@@ -1387,8 +1387,9 @@ function MenuDias({
     style: {
       padding: "4px 20px 10px",
       borderTop: "0.5px solid var(--color-border-tertiary)",
-      display: "flex",
-      justifyContent: "space-around"
+      display: "grid",
+      gridTemplateColumns: "repeat(4,1fr)",
+      gap: 8
     }
   }, [{
     ico: "👥",
@@ -1400,7 +1401,7 @@ function MenuDias({
     fn: onStock
   }, {
     ico: "📊",
-    lbl: "Ganancia neta",
+    lbl: "Ganancia",
     fn: onGananciaNeta
   }, {
     ico: "⚙️",
@@ -1413,8 +1414,10 @@ function MenuDias({
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
+      justifyContent: "center",
       gap: 5,
-      padding: esCubo ? "10px 14px" : "10px 0 0",
+      minWidth: 0,
+      padding: esCubo ? "10px 4px" : "10px 0 0",
       borderRadius: esCubo ? 12 : undefined,
       border: "none",
       background: esCubo ? "var(--color-accent)" : "none",
@@ -1423,7 +1426,7 @@ function MenuDias({
   }, React.createElement("span", {
     style: { fontSize: 20 }
   }, ico), React.createElement("span", {
-    style: { fontSize: 11, fontWeight: 600, color: esCubo ? "#fff" : "var(--color-text-secondary)" }
+    style: { fontSize: 11, fontWeight: 600, color: esCubo ? "#fff" : "var(--color-text-secondary)", whiteSpace: "nowrap" }
   }, lbl))))
 
 );
