@@ -980,6 +980,19 @@ function NuevaVenta({
       alert("⚠️ Hay un envase cargado a medias: falta elegir el producto o poner la cantidad. Completalo o borrá esa fila antes de registrar, así no se pierde la devolución o el préstamo.");
       return;
     }
+    // Pedido de Guillermo (31/12/2026): si el cliente no compró nada pero
+    // SÍ hay préstamo/devolución de envases cargado, antes esto no se podía
+    // guardar desde acá (el botón quedaba deshabilitado por "detalle.length
+    // === 0" más arriba) — había que acordarse de usar "🚫 No quiere" en
+    // su lugar, y si no, la devolución se perdía. Ahora, si detalle viene
+    // vacío pero hay envases, se guarda igual con un renglón placeholder
+    // (mismo patrón que ya usa "No quiere" con envases en 14-app.js).
+    const detalleFinal = detalle.length === 0 && (envPrest.length > 0 || envDev.length > 0) ? [{
+      nombre: "Movimiento de envases (Venta)",
+      cantidad: 1,
+      precio: 0,
+      total: 0
+    }] : detalle;
     if (pago === "mixto") {
       const ef = Number(montoEfec || 0),
         tr = Number(montoTrans || 0);
@@ -988,14 +1001,14 @@ function NuevaVenta({
         if (!window.confirm(`Estás cobrando ${fmt(totalPagado)}, bastante más que el total a cobrar (${fmt(totalACobrar)}). ¿Está bien?`)) return;
       }
       const saldoDelta = totalPagado - totalACobrar;
-      if (ef > 0) onGuardar(detalle, "contado", String(ef), saldoApl, envPrest, envDev, obs, "mixto_ef", tr, saldoDelta, transConfMixto);else if (tr > 0) onGuardar(detalle, "transferencia", String(tr), saldoApl, envPrest, envDev, obs, "mixto_tr", ef, saldoDelta, transConfMixto);
+      if (ef > 0) onGuardar(detalleFinal, "contado", String(ef), saldoApl, envPrest, envDev, obs, "mixto_ef", tr, saldoDelta, transConfMixto);else if (tr > 0) onGuardar(detalleFinal, "transferencia", String(tr), saldoApl, envPrest, envDev, obs, "mixto_tr", ef, saldoDelta, transConfMixto);
     } else {
       const montoFinal = opcionSaldo === "todo" && cliente.saldo < 0 && !monto ? String(Math.round(Math.abs(cliente.saldo) + aPagar)) : monto;
       const pagadoNum = Number(montoFinal) || 0;
       if (pago !== "fiado" && totalACobrar > 0 && pagadoNum > totalACobrar * 3 && pagadoNum > totalACobrar + 10000) {
         if (!window.confirm(`Estás cobrando ${fmt(pagadoNum)}, bastante más que el total a cobrar (${fmt(totalACobrar)}). ¿Está bien?`)) return;
       }
-      onGuardar(detalle, pago, montoFinal, saldoApl, envPrest, envDev, obs, opcionSaldo, undefined, undefined, pago === "transferencia" ? transConfirmada : false);
+      onGuardar(detalleFinal, pago, montoFinal, saldoApl, envPrest, envDev, obs, opcionSaldo, undefined, undefined, pago === "transferencia" ? transConfirmada : false);
     }
     if (dispDelta !== 0 && onCambiarDispenser) onCambiarDispenser(dispDelta);
 
@@ -1646,9 +1659,9 @@ function NuevaVenta({
         flex: ventaEditar ? 2 : 1,
         padding: "9px",
         fontSize: 13,
-        opacity: detalle.length === 0 ? 0.45 : 1
+        opacity: detalle.length === 0 && envPrest.length === 0 && envDev.length === 0 ? 0.45 : 1
       },
-      disabled: detalle.length === 0,
+      disabled: detalle.length === 0 && envPrest.length === 0 && envDev.length === 0,
       onClick: confirmarRegistro
     }, ventaEditar ? "💾 Guardar cambios" : "✓ Registrar venta")));
   if (compacto) return cuerpoCompacto;

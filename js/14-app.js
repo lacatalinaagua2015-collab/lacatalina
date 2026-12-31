@@ -9,7 +9,7 @@
 // sw.js, const CACHE) cada vez que se sube un cambio real — si en el
 // celular/PC aparece un número viejo después de recargar, significa que la
 // actualización todavía no llegó.
-const APP_VERSION = "v251";
+const APP_VERSION = "v252";
 
 // Al cobrar una deuda, marca las ventas fiado más viejas del cliente como
 // pagadas (o parcialmente pagadas) en orden FIFO, hasta agotar el monto
