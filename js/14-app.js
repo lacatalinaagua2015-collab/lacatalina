@@ -5087,6 +5087,19 @@ function App() {
         irA("venta");
       } else irA("clientes");
     },
+    // Pedido de Guillermo (31/12/2026): relevamiento físico de envases ahí
+    // mismo mientras atiende a cada cliente del reparto, sin tener que ir a
+    // buscar otra pantalla — mismo botón ♻️ Envases de siempre, ahora
+    // también en la pantalla de venta (ver PieEnvases en NuevaVenta).
+    onEditarCliente: (id, cambios) => {
+      const antes = clientes.find(c => c.id === id);
+      saveClientes(prev => prev.map(c => c.id === id ? {
+        ...c,
+        ...cambios
+      } : c));
+      if (antes) ajustarStockFijoCliente(antes, { ...antes, ...cambios });
+    },
+    onPerdidaCliente: registrarPerdidaCliente,
     onGuardar: (...args) => {
       // Pasa TODOS los argumentos (incluye el desglose del pago mixto: montoTrans2 y saldoDelta)
       registrarVenta(clienteId, ...args);
