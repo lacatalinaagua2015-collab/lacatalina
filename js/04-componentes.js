@@ -495,12 +495,21 @@ function PieEnvases({
       paddingTop: 8
     }
   }, izquierda || null, /*#__PURE__*/React.createElement("button", {
+    // Pedido de Guillermo (31/12/2026): mientras NO hay relevamiento
+    // pendiente para este cliente (ya lo revisó esta ronda, o no está
+    // activa la ventana de enero/junio) el botón queda chiquito y discreto
+    // -- casi un ícono -- para no competir visualmente con el resto de la
+    // pantalla. Sigue siendo el mismo botón (se puede tocar para corregir
+    // envases cualquier día del año), solo cambia el tamaño/color. Cuando
+    // SÍ hay relevamiento pendiente para este cliente, vuelve a su tamaño
+    // normal en rojo (ver "📦 Relevamiento ⚠️" más abajo).
     style: {
-      fontSize: 11,
+      fontSize: relevamientoPendiente || abierto ? 11 : 10,
       fontWeight: 600,
-      padding: "5px 12px",
+      padding: relevamientoPendiente || abierto ? "5px 12px" : "3px 6px",
       borderRadius: 20,
       cursor: "pointer",
+      opacity: relevamientoPendiente || abierto ? 1 : 0.55,
       background: relevamientoPendiente ? "var(--color-background-danger)" : abierto ? "var(--color-background-warning)" : "var(--color-background-tertiary)",
       color: relevamientoPendiente ? "var(--color-text-danger)" : abierto ? "var(--color-text-warning)" : "var(--color-text-secondary)",
       border: relevamientoPendiente ? "1px solid var(--color-border-danger)" : abierto ? "1px solid var(--color-border-warning)" : "0.5px solid var(--color-border-secondary)"
@@ -509,7 +518,7 @@ function PieEnvases({
       e.stopPropagation();
       abierto ? setDraft(null) : abrir();
     }
-  }, relevamientoPendiente ? "📦 Relevamiento ⚠️" : "♻️ Envases"), children), abierto && /*#__PURE__*/React.createElement("div", {
+  }, relevamientoPendiente ? "📦 Relevamiento ⚠️" : abierto ? "♻️ Envases" : "♻️"), children), abierto && /*#__PURE__*/React.createElement("div", {
     style: {
       marginTop: 8,
       background: "var(--color-background-tertiary)",
