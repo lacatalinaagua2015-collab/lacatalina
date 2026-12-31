@@ -694,7 +694,8 @@ function NuevaVenta({
   mostrarMas,
   mostrarDeuda,
   ventaEditar,
-  onCancelar
+  onCancelar,
+  onEditarCliente
 }) {
   // Modo edición: la tarjeta compacta se reutiliza para editar una venta ya
   // guardada (antes era el componente aparte EditVenta). esMixtaOrigEdit
@@ -1037,7 +1038,20 @@ function NuevaVenta({
   // completa de abajo (con header, info del cliente y botones No está/No
   // quiere/Saltar alrededor). Antes la pantalla completa tenía su propio
   // JSX distinto acá abajo; ahora comparten exactamente el mismo cuerpo.
-  const cuerpoCompacto = /*#__PURE__*/React.createElement(React.Fragment, null, prodEntrega.map(p => {
+  const cuerpoCompacto = /*#__PURE__*/React.createElement(React.Fragment, null,
+    // Pedido de Guillermo (31/12/2026): relevamiento físico de envases —
+    // antes de cobrar o de irse, poder corregir ahí mismo si lo que el
+    // cliente tiene físico no coincide con lo que dice la app, sin ir a
+    // buscar otra pantalla aparte. Es el mismo ♻️ Envases que ya existe en
+    // Gestión de clientes, ahora también disponible acá.
+    onEditarCliente && /*#__PURE__*/React.createElement(PieEnvases, {
+      c: cliente,
+      ventas: ventasCliente,
+      productos: productos,
+      onEditar: onEditarCliente,
+      onPerdidaCliente: onPerdidaCliente
+    }),
+    prodEntrega.map(p => {
       const netoEnv = getEnvCnt(envPrest, p.nombre) - getEnvCnt(envDev, p.nombre);
       const incrementarEnv = () => {
         if (netoEnv < 0) subEnv(setEnvDev, p.nombre);else addEnv(setEnvPrest, p.nombre);
