@@ -226,6 +226,20 @@ window.addEventListener("visibilitychange", () => {
     f();
   }
 });
+// Pedido de Guillermo (31/12/2026): relevamiento físico de envases dos
+// veces al año — primeras 2 semanas de enero y primeras 2 semanas de junio.
+// Devuelve el "período" actual como string "AAAA-01"/"AAAA-06", o null si
+// hoy no cae en ninguna de esas dos ventanas (así el resto del código solo
+// necesita comparar/chequear un string, sin repetir la lógica de fechas).
+function periodoRelevamientoDeFecha(fecha) {
+  const dia = fecha.getDate();
+  const mes = fecha.getMonth() + 1;
+  const anio = fecha.getFullYear();
+  if (dia <= 14 && (mes === 1 || mes === 6)) {
+    return `${anio}-${mes === 1 ? "01" : "06"}`;
+  }
+  return null;
+}
 function useLS(key, fallback) {
   const [val, setVal] = useState(() => {
     try {

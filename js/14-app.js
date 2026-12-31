@@ -296,6 +296,29 @@ function App() {
   // MenuDias) para poder forzarlo abierto al volver de "Confirmaciones" —
   // ver onVolver de pantalla "confirmacionesDia" más abajo.
   const [mostrarTransferencias, setMostrarTransferencias] = React.useState(false);
+  // Relevamiento físico de envases (pedido 31/12/2026): dos veces al año
+  // (primeras 2 semanas de enero y de junio) se "activa" un aviso + el
+  // botón ♻️ Envases se pone en modo "pendiente" en cada cliente hasta que
+  // Guillermo lo revise (ver periodoRelevamientoDeFecha en 03-utils.js).
+  const [relevamientoEstado, setRelevamientoEstado] = useLS("cat_relevamiento_v1", null);
+  const periodoRelevamientoActual = periodoRelevamientoDeFecha(new Date());
+  React.useEffect(() => {
+    if (periodoRelevamientoActual && (!relevamientoEstado || relevamientoEstado.periodo !== periodoRelevamientoActual)) {
+      setRelevamientoEstado({ periodo: periodoRelevamientoActual, revisados: [] });
+    }
+  }, [periodoRelevamientoActual]);
+  const relevamientoActivo = !!(periodoRelevamientoActual && relevamientoEstado && relevamientoEstado.periodo === periodoRelevamientoActual);
+  const relevamientoRevisados = relevamientoActivo ? relevamientoEstado.revisados : [];
+  const relevamientoTotalClientes = clientes.filter(c => !c._retirado).length;
+  const relevamientoFaltan = relevamientoActivo ? Math.max(0, relevamientoTotalClientes - relevamientoRevisados.length) : 0;
+  const marcarRevisadoRelevamiento = clienteId => {
+    if (!periodoRelevamientoActual) return;
+    setRelevamientoEstado(prev => {
+      const base = (prev && prev.periodo === periodoRelevamientoActual) ? prev : { periodo: periodoRelevamientoActual, revisados: [] };
+      if (base.revisados.includes(clienteId)) return base;
+      return { ...base, revisados: [...base.revisados, clienteId] };
+    });
+  };
   // Reset diaActual when it's invalid
   React.useEffect(() => {
     if (diaActual && !DIAS.includes(diaActual)) setDiaActual("");
@@ -3646,6 +3669,7 @@ function App() {
     }]);
   };
   window._lcRegistrarAjusteEnvases = registrarAjusteEnvasesManual;
+  window._lcMarcarRevisadoRelevamiento = marcarRevisadoRelevamiento;
   // Retirar cliente por inactividad (4+ visitas seguidas sin comprar,
   // marcado desde el perfil del cliente), o porque se fue/desapareció del
   // reparto: da de baja al cliente y pregunta por los envases que tenía —
@@ -4221,6 +4245,9 @@ function App() {
     onIngresar: () => irA("menu")
   }), pantalla === "menu" && /*#__PURE__*/React.createElement(MenuDias, {
     dias: DIAS,
+    relevamientoActivo: relevamientoActivo,
+    relevamientoFaltan: relevamientoFaltan,
+    relevamientoTotal: relevamientoTotalClientes,
     diasSalteados: diasSalteados,
     onSaltearDia: registrarSalteoDia,
     mostrarTransferencias: mostrarTransferencias,
@@ -4740,6 +4767,8 @@ function App() {
     // _retirado: cliente dado de baja por inactividad (4+ visitas seguidas
     // sin comprar) — ya no se le reparte, sale de la lista del día.
     clientes: clientes.filter(c => c.dia === diaActual && !c._retirado),
+    relevamientoActivo: relevamientoActivo,
+    relevamientoRevisados: relevamientoRevisados,
     // Pedido de Guillermo (2026-12-09): cada día muestra SOLO sus propios
     // clientes, sin arrastrar pendientes de otro día -- ESO sigue así por
     // default. Pedido de Guillermo (29/12/2026): lo que sí se agrega acá es
@@ -5026,6 +5055,8 @@ function App() {
     // clienteId alcanza.
     key: clienteId,
     cliente: cliente,
+    relevamientoActivo: relevamientoActivo,
+    relevamientoRevisados: relevamientoRevisados,
     productos: productos,
     fecha: fechaActual,
     ventasCliente: ventas.filter(v => v.clienteId === cliente.id),
