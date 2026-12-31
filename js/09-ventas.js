@@ -695,7 +695,9 @@ function NuevaVenta({
   mostrarDeuda,
   ventaEditar,
   onCancelar,
-  onEditarCliente
+  onEditarCliente,
+  relevamientoActivo,
+  relevamientoRevisados
 }) {
   // Modo edición: la tarjeta compacta se reutiliza para editar una venta ya
   // guardada (antes era el componente aparte EditVenta). esMixtaOrigEdit
@@ -1049,7 +1051,8 @@ function NuevaVenta({
       ventas: ventasCliente,
       productos: productos,
       onEditar: onEditarCliente,
-      onPerdidaCliente: onPerdidaCliente
+      onPerdidaCliente: onPerdidaCliente,
+      relevamientoPendiente: !!(relevamientoActivo && !(relevamientoRevisados || []).includes(cliente.id))
     }),
     prodEntrega.map(p => {
       const netoEnv = getEnvCnt(envPrest, p.nombre) - getEnvCnt(envDev, p.nombre);

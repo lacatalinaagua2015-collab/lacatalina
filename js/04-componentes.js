@@ -362,7 +362,8 @@ function PieEnvases({
   onPerdida,
   onPerdidaCliente,
   izquierda,
-  children
+  children,
+  relevamientoPendiente
 }) {
   // Pedido de Guillermo (19/11/2026): antes esto era 4 claves fijas. Ahora
   // sale de la lista real de productos. Se recibe como prop (preferido,
@@ -422,6 +423,11 @@ function PieEnvases({
   const confirmar = async () => {
     if (confirmando) return;
     setConfirmando(true);
+    // Relevamiento de envases (pedido 31/12/2026): tocar "Confirmar" acá
+    // --haya cambiado algo o no-- cuenta como "ya revisé a este cliente"
+    // mientras el relevamiento está activo (ver marcarRevisadoRelevamiento
+    // en 14-app.js). Sin paso extra para no agregarle fricción.
+    window._lcMarcarRevisadoRelevamiento && window._lcMarcarRevisadoRelevamiento(c.id);
     const cambios = [];
     KEYS.forEach(k => {
       const antesFijo = Number(c[k]) || 0;
@@ -495,15 +501,15 @@ function PieEnvases({
       padding: "5px 12px",
       borderRadius: 20,
       cursor: "pointer",
-      background: abierto ? "var(--color-background-warning)" : "var(--color-background-tertiary)",
-      color: abierto ? "var(--color-text-warning)" : "var(--color-text-secondary)",
-      border: abierto ? "1px solid var(--color-border-warning)" : "0.5px solid var(--color-border-secondary)"
+      background: (abierto || relevamientoPendiente) ? "var(--color-background-warning)" : "var(--color-background-tertiary)",
+      color: (abierto || relevamientoPendiente) ? "var(--color-text-warning)" : "var(--color-text-secondary)",
+      border: (abierto || relevamientoPendiente) ? "1px solid var(--color-border-warning)" : "0.5px solid var(--color-border-secondary)"
     },
     onClick: e => {
       e.stopPropagation();
       abierto ? setDraft(null) : abrir();
     }
-  }, "♻️ Envases"), children), abierto && /*#__PURE__*/React.createElement("div", {
+  }, relevamientoPendiente ? "📦 Relevamiento ⚠️" : "♻️ Envases"), children), abierto && /*#__PURE__*/React.createElement("div", {
     style: {
       marginTop: 8,
       background: "var(--color-background-tertiary)",
