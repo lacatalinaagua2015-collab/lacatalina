@@ -3046,6 +3046,16 @@ function App() {
       // eso es préstamo nuevo de verdad.
       detalle.forEach(d => {
         const k = KEY_PROD_ENV[d.nombre];
+        // BUG REPORTADO 31/12/2026: un renglón de detalle que no es un
+        // producto real (ej. "Dispenser (rotura)", o el placeholder
+        // "Movimiento de envases (Venta)" que se usa cuando el cliente no
+        // compra nada pero sí devuelve/recibe envases) no tiene clave en
+        // KEY_PROD_ENV — antes igual se calculaba "extra" contra asignado=0
+        // y quedaba un préstamo fantasma con ese nombre guardado en
+        // envPrest de la venta. No afectaba el stock real (aplicarMovimiento
+        // Envases ya ignora claves que no matchean) pero podía aparecer
+        // como un préstamo raro en pantallas que listan envPrest tal cual.
+        if (!k) return;
         // Pedido de Guillermo (19/11/2026): antes el FIJO solo se miraba
         // para sifón/bidón 10L/bidón 20L (un producto nuevo quedaba afuera
         // y cualquier compra suya se marcaba de más como prestado, aunque
