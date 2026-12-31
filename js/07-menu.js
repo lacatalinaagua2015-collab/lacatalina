@@ -40,7 +40,10 @@ function MenuDias({
   mostrarTransferencias,
   setMostrarTransferencias,
   diasSalteados,
-  onSaltearDia
+  onSaltearDia,
+  relevamientoActivo,
+  relevamientoFaltan,
+  relevamientoTotal
 }) {
   const [editandoZona, setEditandoZona] = React.useState(null);
   // Qué día tiene desplegada la lista de clientes en deuda (uno solo a la
@@ -399,7 +402,26 @@ function MenuDias({
     }
   }, fecha))))), /*#__PURE__*/React.createElement("span", {
     style: s.sectionTitle
-  }, "Días de reparto"), /*#__PURE__*/React.createElement("div", {
+  }, "Días de reparto"), relevamientoActivo && relevamientoFaltan > 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      margin: "0 16px 10px",
+      padding: 12,
+      borderRadius: 12,
+      background: "var(--color-background-warning)",
+      border: "1px solid var(--color-border-warning)",
+      display: "flex",
+      alignItems: "center",
+      gap: 10,
+      cursor: "pointer"
+    },
+    onClick: () => onGestionClientes && onGestionClientes()
+  }, /*#__PURE__*/React.createElement("span", {
+    style: { fontSize: 20 }
+  }, "📦"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: { fontSize: 13, fontWeight: 700, color: "var(--color-text-warning)" }
+  }, "Toca relevamiento de envases"), /*#__PURE__*/React.createElement("div", {
+    style: { fontSize: 11, color: "var(--color-text-secondary)", marginTop: 2 }
+  }, `Faltan ${relevamientoFaltan} de ${relevamientoTotal} clientes por revisar`))), /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "0 16px",
       display: "flex",
