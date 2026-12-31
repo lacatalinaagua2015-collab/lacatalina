@@ -9,7 +9,7 @@
 // sw.js, const CACHE) cada vez que se sube un cambio real — si en el
 // celular/PC aparece un número viejo después de recargar, significa que la
 // actualización todavía no llegó.
-const APP_VERSION = "v254";
+const APP_VERSION = "v255";
 
 // Al cobrar una deuda, marca las ventas fiado más viejas del cliente como
 // pagadas (o parcialmente pagadas) en orden FIFO, hasta agotar el monto
@@ -302,14 +302,24 @@ function App() {
   // Guillermo lo revise (ver periodoRelevamientoDeFecha en 03-utils.js).
   const [relevamientoEstado, setRelevamientoEstado] = useLS("cat_relevamiento_v1", null);
   const periodoRelevamientoActual = periodoRelevamientoDeFecha(new Date());
+  const relevamientoTotalClientes = clientes.filter(c => !c._retirado).length;
+  const relevamientoRevisados = (relevamientoEstado && relevamientoEstado.revisados) || [];
+  // Pedido de Guillermo (31/12/2026, corrección del mismo día): la ventana
+  // de las primeras 2 semanas de enero/junio es SOLO para decidir cuándo
+  // ARRANCA una ronda nueva -- una vez arrancada, el aviso NO se apaga solo
+  // al pasar esos 14 días. Sigue activo cliente por cliente hasta que
+  // Guillermo termine con todos los pendientes, así se corran a febrero o
+  // marzo (muchos clientes de vacaciones en enero y no se los puede ubicar
+  // en esas 2 semanas).
+  const relevamientoActivo = !!(relevamientoEstado && relevamientoRevisados.length < relevamientoTotalClientes);
   React.useEffect(() => {
-    if (periodoRelevamientoActual && (!relevamientoEstado || relevamientoEstado.periodo !== periodoRelevamientoActual)) {
+    // Solo arranca una ronda nueva si no hay ninguna en curso (la anterior
+    // ya se completó, o es la primera vez) -- nunca pisa una ronda todavía
+    // sin terminar, aunque ya haya pasado la ventana de 2 semanas.
+    if (periodoRelevamientoActual && !relevamientoActivo && (!relevamientoEstado || relevamientoEstado.periodo !== periodoRelevamientoActual)) {
       setRelevamientoEstado({ periodo: periodoRelevamientoActual, revisados: [] });
     }
-  }, [periodoRelevamientoActual]);
-  const relevamientoActivo = !!(periodoRelevamientoActual && relevamientoEstado && relevamientoEstado.periodo === periodoRelevamientoActual);
-  const relevamientoRevisados = relevamientoActivo ? relevamientoEstado.revisados : [];
-  const relevamientoTotalClientes = clientes.filter(c => !c._retirado).length;
+  }, [periodoRelevamientoActual, relevamientoActivo]);
   const relevamientoFaltan = relevamientoActivo ? Math.max(0, relevamientoTotalClientes - relevamientoRevisados.length) : 0;
   const marcarRevisadoRelevamiento = clienteId => {
     if (!periodoRelevamientoActual) return;

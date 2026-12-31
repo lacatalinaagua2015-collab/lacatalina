@@ -407,8 +407,8 @@ function MenuDias({
       margin: "0 16px 10px",
       padding: 12,
       borderRadius: 12,
-      background: "var(--color-background-warning)",
-      border: "1px solid var(--color-border-warning)",
+      background: "var(--color-background-danger)",
+      border: "1px solid var(--color-border-danger)",
       display: "flex",
       alignItems: "center",
       gap: 10,
@@ -418,7 +418,7 @@ function MenuDias({
   }, /*#__PURE__*/React.createElement("span", {
     style: { fontSize: 20 }
   }, "📦"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    style: { fontSize: 13, fontWeight: 700, color: "var(--color-text-warning)" }
+    style: { fontSize: 13, fontWeight: 700, color: "var(--color-text-danger)" }
   }, "Toca relevamiento de envases"), /*#__PURE__*/React.createElement("div", {
     style: { fontSize: 11, color: "var(--color-text-secondary)", marginTop: 2 }
   }, `Faltan ${relevamientoFaltan} de ${relevamientoTotal} clientes por revisar`))), /*#__PURE__*/React.createElement("div", {

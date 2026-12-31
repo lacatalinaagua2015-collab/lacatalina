@@ -501,9 +501,9 @@ function PieEnvases({
       padding: "5px 12px",
       borderRadius: 20,
       cursor: "pointer",
-      background: (abierto || relevamientoPendiente) ? "var(--color-background-warning)" : "var(--color-background-tertiary)",
-      color: (abierto || relevamientoPendiente) ? "var(--color-text-warning)" : "var(--color-text-secondary)",
-      border: (abierto || relevamientoPendiente) ? "1px solid var(--color-border-warning)" : "0.5px solid var(--color-border-secondary)"
+      background: relevamientoPendiente ? "var(--color-background-danger)" : abierto ? "var(--color-background-warning)" : "var(--color-background-tertiary)",
+      color: relevamientoPendiente ? "var(--color-text-danger)" : abierto ? "var(--color-text-warning)" : "var(--color-text-secondary)",
+      border: relevamientoPendiente ? "1px solid var(--color-border-danger)" : abierto ? "1px solid var(--color-border-warning)" : "0.5px solid var(--color-border-secondary)"
     },
     onClick: e => {
       e.stopPropagation();
