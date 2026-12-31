@@ -11,7 +11,7 @@
 // del cierre de ListaClientes ahora llega explícito por props (mismos
 // nombres, así el cuerpo de abajo no tuvo que tocarse).
 const ClienteCard = /*#__PURE__*/React.memo(function ClienteCard({
-  c, atendidos, noVMap, visitados, clienteExpandidoId, setClienteExpandidoId, pendientes, clienteMoviendo, setClienteMoviendo, moverCliente, onSeleccionar, recordatorios, ventas, fecha, onConfirmarTransfer, onPasarAEfectivo, todasVentas, marcarNoVisita, onGuardarVenta, productos, onNoQuiereConEnvases, onCambiarDispenserCliente, onQuitarNoVisita, clientes, onReordenar, onRetirarCliente, onPerdidaCliente
+  c, atendidos, noVMap, visitados, clienteExpandidoId, setClienteExpandidoId, pendientes, clienteMoviendo, setClienteMoviendo, moverCliente, onSeleccionar, recordatorios, ventas, fecha, onConfirmarTransfer, onPasarAEfectivo, todasVentas, marcarNoVisita, onGuardarVenta, productos, onNoQuiereConEnvases, onCambiarDispenserCliente, onQuitarNoVisita, clientes, onReordenar, onRetirarCliente, onPerdidaCliente, onEditarCliente
 }) {
     const [fotoOpen, setFotoOpen] = React.useState(false);
     const [mostrarMas, setMostrarMas] = React.useState(false);
@@ -583,6 +583,7 @@ const ClienteCard = /*#__PURE__*/React.memo(function ClienteCard({
       productos: productos,
       fecha: fecha,
       onPerdidaCliente: onPerdidaCliente,
+      onEditarCliente: onEditarCliente,
       ventasCliente: (todasVentas || ventas).filter(v => v.clienteId === c.id),
       onGuardar: (...args) => {
         onGuardarVenta(c.id, ...args);
@@ -1078,7 +1079,7 @@ function ListaClientes({
   // agregados no están ahí. Por eso ahora cardProps acepta una lista de
   // pendientes opcional para pasar la del grupo correspondiente.
   const cardProps = (c, listaPendientes) => ({
-    c, atendidos, noVMap, visitados, clienteExpandidoId, setClienteExpandidoId, pendientes: listaPendientes || pendientes, clienteMoviendo, setClienteMoviendo, moverCliente, onSeleccionar, recordatorios, ventas, fecha, onConfirmarTransfer, onPasarAEfectivo, todasVentas, marcarNoVisita, onGuardarVenta, productos, onNoQuiereConEnvases, onCambiarDispenserCliente, onQuitarNoVisita, clientes, onReordenar, onRetirarCliente, onPerdidaCliente
+    c, atendidos, noVMap, visitados, clienteExpandidoId, setClienteExpandidoId, pendientes: listaPendientes || pendientes, clienteMoviendo, setClienteMoviendo, moverCliente, onSeleccionar, recordatorios, ventas, fecha, onConfirmarTransfer, onPasarAEfectivo, todasVentas, marcarNoVisita, onGuardarVenta, productos, onNoQuiereConEnvases, onCambiarDispenserCliente, onQuitarNoVisita, clientes, onReordenar, onRetirarCliente, onPerdidaCliente, onEditarCliente
   });
   return /*#__PURE__*/React.createElement("div", {
     style: s.screen
