@@ -1672,7 +1672,8 @@ function DetalleCliente({
   onGuardarAjuste,
   onGuardarCambio,
   onPerdida,
-  onRetirarCliente
+  onRetirarCliente,
+  diasSalteados
 }) {
   const [editandoCliente, setEditandoCliente] = useState(false);
   const [editandoVentaId, setEditandoVentaId] = useState(null);
@@ -2570,7 +2571,20 @@ function DetalleCliente({
       _esNoVisita: true,
       fechaKey: nv.fecha
     }));
-    const todo = [...historial, ...nvItems].sort((a, b) => (b.fechaKey || "").localeCompare(a.fechaKey || "") || (b.id || 0) - (a.id || 0));
+    // Pedido de Guillermo (1/1/2027): si el día entero se salteó (feriado,
+    // no laborable), que quede anotado en el historial de CADA cliente de
+    // ese día -- separado de "No estaba"/"No quiso" porque acá no fue
+    // culpa/decisión del cliente, fue que directamente no se repartió.
+    // OJO: esto es solo informativo (renderSalteo más abajo) -- nunca entra
+    // en eventosVisita/consecutivasSinComprar (arriba), así que no afecta
+    // el conteo de "para retirar cliente".
+    const svItems = (diasSalteados || []).map(s => ({
+      _esSalteo: true,
+      fechaKey: s.fechaKey,
+      dia: s.dia,
+      id: "salteo_" + s.id
+    }));
+    const todo = [...historial, ...nvItems, ...svItems].sort((a, b) => (b.fechaKey || "").localeCompare(a.fechaKey || "") || (b.id || 0) - (a.id || 0));
     if (todo.length === 0) return /*#__PURE__*/React.createElement("p", {
       style: {
         fontSize: 13,
@@ -2620,6 +2634,26 @@ function DetalleCliente({
         }
       }, "Eliminar"));
     };
+
+    const renderSalteo = (item, idx) => /*#__PURE__*/React.createElement("div", {
+      key: "sv" + idx,
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 8,
+        padding: "9px 12px",
+        marginBottom: 6,
+        background: "var(--color-background-tertiary)",
+        borderRadius: 10,
+        border: "0.5px solid var(--color-border-secondary)"
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: { fontSize: 18 }
+    }, "📅"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: 13, fontWeight: 600, color: "var(--color-text-secondary)" }
+    }, "No se repartió (feriado/no laborable)"), /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: 11, color: "var(--color-text-tertiary)" }
+    }, formatearFecha(item.fechaKey), " · ", item.dia)));
 
     // Fecha + hora en un solo formato, reutilizado en todas las tarjetas.
     // dd/mm/aaaa a partir del fechaKey ISO (yyyy-mm-dd) que ya usa toda la app.
@@ -3024,7 +3058,7 @@ function DetalleCliente({
       let i = 0;
       while (i < todo.length) {
         const it = todo[i];
-        if (it._esNoVisita || !it.hora) {
+        if (it._esNoVisita || it._esSalteo || !it.hora) {
           grupos.push([it]);
           i++;
           continue;
@@ -3040,6 +3074,7 @@ function DetalleCliente({
       }
     }
     return grupos.map((grupo, gidx) => {
+      if (grupo[0]._esSalteo) return renderSalteo(grupo[0], gidx);
       if (grupo[0]._esNoVisita) return renderNoVisita(grupo[0], gidx);
       if (grupo.length === 1) return renderOperacion(grupo[0], true);
       return /*#__PURE__*/React.createElement("div", {

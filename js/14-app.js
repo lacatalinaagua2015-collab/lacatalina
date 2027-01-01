@@ -9,7 +9,7 @@
 // sw.js, const CACHE) cada vez que se sube un cambio real — si en el
 // celular/PC aparece un número viejo después de recargar, significa que la
 // actualización todavía no llegó.
-const APP_VERSION = "v257";
+const APP_VERSION = "v258";
 
 // Al cobrar una deuda, marca las ventas fiado más viejas del cliente como
 // pagadas (o parcialmente pagadas) en orden FIFO, hasta agotar el monto
@@ -4891,6 +4891,7 @@ function App() {
     cliente: cliente,
     ventas: ventas.filter(v => v.clienteId === cliente.id),
     noVisitas: (noVisitas || []).filter(v => v.clienteId === cliente.id),
+    diasSalteados: (diasSalteados || []).filter(s => s.dia === cliente.dia),
     dia: diaActual || cliente.dia,
     fecha: fechaActual,
     onRetirarCliente: () => retirarCliente(cliente.id),
