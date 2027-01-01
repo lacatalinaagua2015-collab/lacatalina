@@ -594,10 +594,10 @@ function MenuDias({
           display: "flex",
           flexDirection: "column"
         }
-      }, info.estado === "rojo" && onSaltearDia && /*#__PURE__*/React.createElement("div", {
+      }, info.estado !== "listo" && onSaltearDia && /*#__PURE__*/React.createElement("div", {
         onClick: e => {
           e.stopPropagation();
-          if (window.confirm(`¿Saltear el reparto de ${d}? Los clientes van a seguir disponibles para cargarles venta en Clientes/Gestión como siempre.`)) {
+          if (window.confirm(`¿Marcar el reparto de ${d} (${info.ultimaFechaKey ? new Date(info.ultimaFechaKey + "T12:00:00").toLocaleDateString("es-AR") : "hoy"}) como no atendido (feriado/no laborable)? Queda anotado en el historial de cada cliente de ese día. Los clientes van a seguir disponibles para cargarles venta en Clientes/Gestión como siempre.`)) {
             onSaltearDia(d, info.ultimaFechaKey);
           }
         },
@@ -943,10 +943,10 @@ function MenuDias({
         borderRadius: 8,
         overflow: "hidden"
       }
-    }, info.estado === "rojo" && onSaltearDia && React.createElement("div", {
+    }, info.estado !== "listo" && onSaltearDia && React.createElement("div", {
       onClick: e => {
         e.stopPropagation();
-        if (window.confirm(`¿Saltear el reparto de ${d}? Los clientes van a seguir disponibles para cargarles venta en Clientes/Gestión como siempre.`)) {
+        if (window.confirm(`¿Marcar el reparto de ${d} (${info.ultimaFechaKey ? new Date(info.ultimaFechaKey + "T12:00:00").toLocaleDateString("es-AR") : "hoy"}) como no atendido (feriado/no laborable)? Queda anotado en el historial de cada cliente de ese día. Los clientes van a seguir disponibles para cargarles venta en Clientes/Gestión como siempre.`)) {
           onSaltearDia(d, info.ultimaFechaKey);
         }
       },
@@ -1068,10 +1068,10 @@ function MenuDias({
         borderRadius: 999,
         overflow: "hidden"
       }
-    }, info.estado === "rojo" && onSaltearDia && React.createElement("div", {
+    }, info.estado !== "listo" && onSaltearDia && React.createElement("div", {
       onClick: e => {
         e.stopPropagation();
-        if (window.confirm(`¿Saltear el reparto de ${d}? Los clientes van a seguir disponibles para cargarles venta en Clientes/Gestión como siempre.`)) {
+        if (window.confirm(`¿Marcar el reparto de ${d} (${info.ultimaFechaKey ? new Date(info.ultimaFechaKey + "T12:00:00").toLocaleDateString("es-AR") : "hoy"}) como no atendido (feriado/no laborable)? Queda anotado en el historial de cada cliente de ese día. Los clientes van a seguir disponibles para cargarles venta en Clientes/Gestión como siempre.`)) {
           onSaltearDia(d, info.ultimaFechaKey);
         }
       },
