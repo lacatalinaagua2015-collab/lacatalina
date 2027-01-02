@@ -681,7 +681,13 @@ function Resumen({
   }, "Todos los días"), DIAS.map(d => /*#__PURE__*/React.createElement("option", {
     key: d,
     value: d
-  }, d)))), /*#__PURE__*/React.createElement("div", {
+  }, d)))), /*#__PURE__*/React.createElement("details", null, /*#__PURE__*/React.createElement("summary", {
+    style: { cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: s.sectionTitle
+  }, "Totales del período"), /*#__PURE__*/React.createElement("span", {
+    style: { fontSize: 11, color: "var(--color-text-tertiary)", paddingRight: 14 }
+  }, "▾")), /*#__PURE__*/React.createElement("div", {
     style: {
       ...s.grid2,
       padding: "0 14px",
@@ -753,7 +759,7 @@ function Resumen({
       fontWeight: 500,
       color: "#f5b942"
     }
-  }, fmt(cobFiado)))), seccionPromedios, (filtro === "todo" || filtro === "anio") && ultimosMeses.length > 0 && /*#__PURE__*/React.createElement("details", null, /*#__PURE__*/React.createElement("summary", {
+  }, fmt(cobFiado))))), seccionPromedios, (filtro === "todo" || filtro === "anio") && ultimosMeses.length > 0 && /*#__PURE__*/React.createElement("details", null, /*#__PURE__*/React.createElement("summary", {
     style: { cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }
   }, /*#__PURE__*/React.createElement("span", {
     style: s.sectionTitle
