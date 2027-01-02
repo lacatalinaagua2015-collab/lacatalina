@@ -539,8 +539,11 @@ function Resumen({
   if (diaDetalleSel) {
     const d = calcularDetalleDia(diaDetalleSel);
     const hijosDetalle = [];
-    hijosDetalle.push(/*#__PURE__*/React.createElement("div", {
-      key: "stats",
+    hijosDetalle.push(/*#__PURE__*/React.createElement("details", { key: "statsDet" }, /*#__PURE__*/React.createElement("summary", {
+      style: { cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }
+    }, /*#__PURE__*/React.createElement("span", { style: s.sectionTitle }, "Totales · ", diaDetalleSel), /*#__PURE__*/React.createElement("span", {
+      style: { fontSize: 11, color: "var(--color-text-tertiary)", paddingRight: 14 }
+    }, "▾")), /*#__PURE__*/React.createElement("div", {
       style: { ...s.grid3, gap: 6, marginBottom: 10 }
     }, /*#__PURE__*/React.createElement("div", {
       style: s.metricCard
@@ -554,7 +557,7 @@ function Resumen({
       style: s.metricCard
     }, /*#__PURE__*/React.createElement("div", { style: s.metricLabel }, "Prom. por cliente"), /*#__PURE__*/React.createElement("div", {
       style: { fontSize: 15, fontWeight: 500, color: "var(--color-text-primary)" }
-    }, fmt(d.promedioPorClienteDia)))));
+    }, fmt(d.promedioPorClienteDia))))));
     if (d.mejorMesDia || d.peorMesDia) {
       hijosDetalle.push(/*#__PURE__*/React.createElement("details", { key: "mmDet" }, /*#__PURE__*/React.createElement("summary", {
         style: { cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }
