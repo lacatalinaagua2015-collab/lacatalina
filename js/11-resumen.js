@@ -726,7 +726,7 @@ function Resumen({
       fontWeight: 500,
       color: "#f5b942"
     }
-  }, fmt(cobFiado)))), (filtro === "todo" || filtro === "anio") && ultimosMeses.length > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+  }, fmt(cobFiado)))), seccionPromedios, (filtro === "todo" || filtro === "anio") && ultimosMeses.length > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
     style: s.sectionTitle
   }, "Ventas por mes (efectivo / transfer. / fiado)"), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -932,7 +932,7 @@ function Resumen({
       fontWeight: 500,
       color: "var(--color-text-success)"
     }
-  }, fmt(c.total)))))), conDeuda.length > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+  }, fmt(c.total)))))), seccionPorDiaReparto, conDeuda.length > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
     style: s.sectionTitle
   }, "Clientes con deuda · ", fmt(conDeuda.reduce((a, c) => a + Math.abs(c.saldo), 0))), /*#__PURE__*/React.createElement("div", {
     style: {
