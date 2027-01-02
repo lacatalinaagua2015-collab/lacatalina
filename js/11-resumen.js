@@ -909,9 +909,13 @@ function Resumen({
       fontWeight: 500,
       color: "#4dd9a0"
     }
-  }, fmt(mesesOrdenados.reduce((a, m) => a + m.ganancia, 0)))))), filtro === "mes" && seccionPorDia, /*#__PURE__*/React.createElement("span", {
+  }, fmt(mesesOrdenados.reduce((a, m) => a + m.ganancia, 0)))))), filtro === "mes" && seccionPorDia, /*#__PURE__*/React.createElement("details", null, /*#__PURE__*/React.createElement("summary", {
+    style: { cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }
+  }, /*#__PURE__*/React.createElement("span", {
     style: s.sectionTitle
-  }, "Unidades entregadas · ", tituloFiltro), /*#__PURE__*/React.createElement("div", {
+  }, "Unidades entregadas · ", tituloFiltro), /*#__PURE__*/React.createElement("span", {
+    style: { fontSize: 11, color: "var(--color-text-tertiary)", paddingRight: 14 }
+  }, "▾")), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       gap: 6,
@@ -935,7 +939,7 @@ function Resumen({
       fontWeight: 500,
       color: "var(--color-text-primary)"
     }
-  }, cantidades[p.nombre] || 0)))), rankingClientes.length > 0 && /*#__PURE__*/React.createElement("details", null, /*#__PURE__*/React.createElement("summary", {
+  }, cantidades[p.nombre] || 0))))), rankingClientes.length > 0 && /*#__PURE__*/React.createElement("details", null, /*#__PURE__*/React.createElement("summary", {
     style: { cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }
   }, /*#__PURE__*/React.createElement("span", {
     style: s.sectionTitle
