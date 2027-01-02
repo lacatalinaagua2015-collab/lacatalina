@@ -483,6 +483,117 @@ function Resumen({
     };
   }, [filtro, mesSel, diaSel, ventas]);
 
+  // ── Secciones precomputadas: promedios + mejor/peor mes, y por día de
+  // reparto (pedido 2/1/2027) ────────────────────────────────────────────────
+  const seccionPromedios = /*#__PURE__*/React.createElement(React.Fragment, null, (mejorMesHistorico || peorMesHistorico) && /*#__PURE__*/React.createElement("div", {
+    style: { display: "flex", gap: 8, padding: "0 14px", marginBottom: 8 }
+  }, mejorMesHistorico && /*#__PURE__*/React.createElement("div", {
+    style: { flex: 1, borderRadius: 10, padding: 9, background: "var(--color-background-success)", border: "1px solid var(--color-border-success)" }
+  }, /*#__PURE__*/React.createElement("div", { style: { fontSize: 10, fontWeight: 600, color: "var(--color-text-success)" } }, "🏆 MEJOR MES"), /*#__PURE__*/React.createElement("div", {
+    style: { fontSize: 12, fontWeight: 600, color: "var(--color-text-primary)", marginTop: 2, textTransform: "capitalize" }
+  }, nombreMesLegible(mejorMesHistorico.mes)), /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: "var(--color-text-secondary)" } }, fmt(mejorMesHistorico.total))), peorMesHistorico && /*#__PURE__*/React.createElement("div", {
+    style: { flex: 1, borderRadius: 10, padding: 9, background: "var(--color-background-danger)", border: "1px solid var(--color-border-danger)" }
+  }, /*#__PURE__*/React.createElement("div", { style: { fontSize: 10, fontWeight: 600, color: "var(--color-text-danger)" } }, "📉 PEOR MES"), /*#__PURE__*/React.createElement("div", {
+    style: { fontSize: 12, fontWeight: 600, color: "var(--color-text-primary)", marginTop: 2, textTransform: "capitalize" }
+  }, nombreMesLegible(peorMesHistorico.mes)), /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: "var(--color-text-secondary)" } }, fmt(peorMesHistorico.total)))), /*#__PURE__*/React.createElement("div", {
+    style: { ...s.grid3, padding: "0 14px", gap: 6, marginBottom: 10 }
+  }, /*#__PURE__*/React.createElement("div", { style: { ...s.metricCard, border: "1px solid #5daaff" } }, /*#__PURE__*/React.createElement("div", { style: s.metricLabel }, "Prom. por venta"), /*#__PURE__*/React.createElement("div", { style: { fontSize: 14, fontWeight: 500, color: "var(--color-text-primary)" } }, fmt(promedioPorVenta))), /*#__PURE__*/React.createElement("div", { style: { ...s.metricCard, border: "1px solid #5daaff" } }, /*#__PURE__*/React.createElement("div", { style: s.metricLabel }, "Prom. por día"), /*#__PURE__*/React.createElement("div", { style: { fontSize: 14, fontWeight: 500, color: "var(--color-text-primary)" } }, fmt(promedioPorDiaActivo))), /*#__PURE__*/React.createElement("div", { style: { ...s.metricCard, border: "1px solid #5daaff" } }, /*#__PURE__*/React.createElement("div", { style: s.metricLabel }, "Prom. por cliente"), /*#__PURE__*/React.createElement("div", { style: { fontSize: 14, fontWeight: 500, color: "var(--color-text-primary)" } }, fmt(promedioPorClienteActivo)))));
+
+  const seccionPorDiaReparto = /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+    style: s.sectionTitle
+  }, "Por día de reparto"), /*#__PURE__*/React.createElement("div", {
+    style: { ...s.card, margin: "0 14px 8px" }
+  }, porDiaReparto.map(pd => /*#__PURE__*/React.createElement("div", {
+    key: pd.dia,
+    style: { display: "flex", alignItems: "center", gap: 8, padding: "5px 0", cursor: "pointer" },
+    onClick: () => setDiaDetalleSel(pd.dia)
+  }, /*#__PURE__*/React.createElement("div", { style: { width: 62, fontSize: 11, color: "var(--color-text-secondary)" } }, pd.dia), /*#__PURE__*/React.createElement("div", {
+    style: { flex: 1, background: "var(--color-background-tertiary)", borderRadius: 6, height: 14, overflow: "hidden" }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: { background: "#5daaff", height: "100%", borderRadius: 6, width: `${maxPorDiaReparto > 0 ? pd.total / maxPorDiaReparto * 100 : 0}%` }
+  })), /*#__PURE__*/React.createElement("div", { style: { width: 70, textAlign: "right", fontSize: 11, color: "var(--color-text-primary)" } }, fmt(pd.total))))), clienteMenosCompra && /*#__PURE__*/React.createElement("div", {
+    style: { ...s.card, margin: "0 14px 8px", display: "flex", justifyContent: "space-between", alignItems: "center" }
+  }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 12, color: "var(--color-text-secondary)" } }, "Menos compra del período: ", clienteMenosCompra.nombre), /*#__PURE__*/React.createElement("span", { style: { fontSize: 12, fontWeight: 500, color: "var(--color-text-danger)" } }, fmt(clienteMenosCompra.total))));
+
+  // ── Vista de detalle de un día de reparto (pedido 2/1/2027) ────────────────
+  if (diaDetalleSel) {
+    const d = calcularDetalleDia(diaDetalleSel);
+    const hijosDetalle = [];
+    hijosDetalle.push(/*#__PURE__*/React.createElement("div", {
+      key: "stats",
+      style: { ...s.grid3, gap: 6, marginBottom: 10 }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: s.metricCard
+    }, /*#__PURE__*/React.createElement("div", { style: s.metricLabel }, "Total este mes"), /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: 15, fontWeight: 500, color: "var(--color-text-primary)" }
+    }, fmt(d.totalMesActual))), /*#__PURE__*/React.createElement("div", {
+      style: s.metricCard
+    }, /*#__PURE__*/React.createElement("div", { style: s.metricLabel }, "Clientes activos"), /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: 15, fontWeight: 500, color: "var(--color-text-primary)" }
+    }, d.clientesActivos)), /*#__PURE__*/React.createElement("div", {
+      style: s.metricCard
+    }, /*#__PURE__*/React.createElement("div", { style: s.metricLabel }, "Prom. por cliente"), /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: 15, fontWeight: 500, color: "var(--color-text-primary)" }
+    }, fmt(d.promedioPorClienteDia)))));
+    if (d.mejorMesDia || d.peorMesDia) {
+      hijosDetalle.push(/*#__PURE__*/React.createElement("span", { key: "mmTit", style: s.sectionTitle }, "Mejor y peor mes · ", diaDetalleSel));
+      hijosDetalle.push(/*#__PURE__*/React.createElement("div", {
+        key: "mmRow",
+        style: { display: "flex", gap: 8, marginBottom: 10 }
+      }, d.mejorMesDia && /*#__PURE__*/React.createElement("div", {
+        style: { flex: 1, borderRadius: 10, padding: 9, background: "var(--color-background-success)", border: "1px solid var(--color-border-success)" }
+      }, /*#__PURE__*/React.createElement("div", { style: { fontSize: 10, fontWeight: 600, color: "var(--color-text-success)" } }, "🏆 MEJOR"), /*#__PURE__*/React.createElement("div", {
+        style: { fontSize: 12, fontWeight: 600, color: "var(--color-text-primary)", marginTop: 2, textTransform: "capitalize" }
+      }, nombreMesLegible(d.mejorMesDia.mes)), /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: "var(--color-text-secondary)" } }, fmt(d.mejorMesDia.total))), d.peorMesDia && /*#__PURE__*/React.createElement("div", {
+        style: { flex: 1, borderRadius: 10, padding: 9, background: "var(--color-background-danger)", border: "1px solid var(--color-border-danger)" }
+      }, /*#__PURE__*/React.createElement("div", { style: { fontSize: 10, fontWeight: 600, color: "var(--color-text-danger)" } }, "📉 PEOR"), /*#__PURE__*/React.createElement("div", {
+        style: { fontSize: 12, fontWeight: 600, color: "var(--color-text-primary)", marginTop: 2, textTransform: "capitalize" }
+      }, nombreMesLegible(d.peorMesDia.mes)), /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: "var(--color-text-secondary)" } }, fmt(d.peorMesDia.total)))));
+    }
+    if (d.top10Dia.length > 0) {
+      hijosDetalle.push(/*#__PURE__*/React.createElement("span", { key: "rkTit", style: s.sectionTitle }, "Ranking de clientes · ", diaDetalleSel));
+      const filasRanking = d.top10Dia.map((c, idx) => /*#__PURE__*/React.createElement("div", {
+        key: c.id,
+        style: { display: "flex", alignItems: "center", padding: "8px 14px", borderBottom: "0.5px solid var(--color-border-tertiary)", gap: 10, cursor: onSeleccionarCliente ? "pointer" : "default" },
+        onClick: () => onSeleccionarCliente && onSeleccionarCliente(c)
+      }, /*#__PURE__*/React.createElement("span", {
+        style: { fontSize: 11, fontWeight: 700, color: "var(--color-text-tertiary)", minWidth: 18, textAlign: "center" }
+      }, idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `${idx + 1}`), /*#__PURE__*/React.createElement("span", {
+        style: { flex: 1, fontSize: 13, color: "var(--color-text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }
+      }, c.nombre), /*#__PURE__*/React.createElement("span", {
+        style: { fontSize: 13, fontWeight: 500, color: "var(--color-text-success)" }
+      }, fmt(c.total))));
+      if (d.menosCompraDia) {
+        filasRanking.push(/*#__PURE__*/React.createElement("div", {
+          key: "menos",
+          style: { display: "flex", alignItems: "center", padding: "8px 14px", gap: 10, borderTop: "1px dashed var(--color-border-tertiary)" }
+        }, /*#__PURE__*/React.createElement("span", { style: { flex: 1, fontSize: 12, color: "var(--color-text-secondary)" } }, "Menos compra: ", d.menosCompraDia.nombre), /*#__PURE__*/React.createElement("span", { style: { fontSize: 12, color: "var(--color-text-danger)" } }, fmt(d.menosCompraDia.total))));
+      }
+      hijosDetalle.push(/*#__PURE__*/React.createElement("div", {
+        key: "rkCard",
+        style: { ...s.card, margin: "0 0 8px", padding: 0, overflow: "hidden" }
+      }, filasRanking));
+    }
+    if (d.ultimasFechas.length > 0) {
+      hijosDetalle.push(/*#__PURE__*/React.createElement("span", { key: "ufTit", style: s.sectionTitle }, "Últimas fechas · ", diaDetalleSel));
+      hijosDetalle.push(/*#__PURE__*/React.createElement("div", {
+        key: "ufCard",
+        style: { ...s.card, margin: "0 0 8px", padding: 0, overflow: "hidden" }
+      }, d.ultimasFechas.map((f, idx) => /*#__PURE__*/React.createElement("div", {
+        key: f.fecha,
+        style: { display: "flex", justifyContent: "space-between", padding: "7px 14px", borderBottom: idx < d.ultimasFechas.length - 1 ? "0.5px solid var(--color-border-tertiary)" : "none" }
+      }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 12, color: "var(--color-text-secondary)" } }, f.fecha.slice(8, 10), "/", f.fecha.slice(5, 7), "/", f.fecha.slice(0, 4)), /*#__PURE__*/React.createElement("span", { style: { fontSize: 12, color: "var(--color-text-primary)" } }, fmt(f.total))))));
+    }
+    return /*#__PURE__*/React.createElement("div", {
+      style: s.screen
+    }, /*#__PURE__*/React.createElement(HeaderApp, {
+      titulo: diaDetalleSel,
+      onVolver: () => setDiaDetalleSel(null)
+    }), /*#__PURE__*/React.createElement("div", {
+      style: { padding: "10px 14px 6px" }
+    }, hijosDetalle));
+  }
+
   // ── Render ────────────────────────────────────────────────────────────────
   const tituloFiltro = filtro === "mes" ? `${mesSel.slice(5)}/${mesSel.slice(0, 4)}` : filtro === "anio" ? mesSel.slice(0, 4) : "Histórico completo";
   return /*#__PURE__*/React.createElement("div", {
