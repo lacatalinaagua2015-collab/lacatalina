@@ -117,7 +117,7 @@ function Resumen({
     });
     const rankArr = Object.values(mapaCli).sort((a, b) => b.total - a.total);
     const top10Dia = rankArr.slice(0, 10);
-    const menosCompraDia = rankArr.length > 1 ? rankArr[rankArr.length - 1] : null;
+    const menosCompraDia = rankArr.length > 10 ? rankArr[rankArr.length - 1] : null; // idem: si son 10 o menos, ya está en top10Dia
     const porFecha = {};
     ventasDia.forEach(v => {
       const fk = v.fechaKey || (v.fecha || "").slice(0, 10);
@@ -151,7 +151,9 @@ function Resumen({
       mapa[v.clienteId].compras += 1;
     });
     const arr = Object.values(mapa);
-    return arr.length > 1 ? arr.reduce((a, b) => b.total < a.total ? b : a) : null;
+    // si hay 10 o menos clientes con venta, ya están todos en el Top del
+    // período de arriba -- no repetir acá al que menos compra
+    return arr.length > 10 ? arr.reduce((a, b) => b.total < a.total ? b : a) : null;
   }, [filtradas]);
 
   // ── Día por día del mes seleccionado (pedido: ventas/contado/fiado/
