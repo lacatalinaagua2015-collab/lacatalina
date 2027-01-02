@@ -556,7 +556,7 @@ function Resumen({
       style: { fontSize: 15, fontWeight: 500, color: "var(--color-text-primary)" }
     }, fmt(d.promedioPorClienteDia)))));
     if (d.mejorMesDia || d.peorMesDia) {
-      hijosDetalle.push(/*#__PURE__*/React.createElement("details", null, /*#__PURE__*/React.createElement("summary", {
+      hijosDetalle.push(/*#__PURE__*/React.createElement("details", { key: "mmDet" }, /*#__PURE__*/React.createElement("summary", {
         style: { cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }
       }, /*#__PURE__*/React.createElement("span", { key: "mmTit", style: s.sectionTitle }, "Mejor y peor mes · ", diaDetalleSel), /*#__PURE__*/React.createElement("span", {
         style: { fontSize: 11, color: "var(--color-text-tertiary)", paddingRight: 14 }
@@ -574,7 +574,6 @@ function Resumen({
       }, nombreMesLegible(d.peorMesDia.mes)), /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: "var(--color-text-secondary)" } }, fmt(d.peorMesDia.total))))));
     }
     if (d.top10Dia.length > 0) {
-      hijosDetalle.push(/*#__PURE__*/React.createElement("span", { key: "rkTit", style: s.sectionTitle }, "Ranking de clientes · ", diaDetalleSel));
       const filasRanking = d.top10Dia.map((c, idx) => /*#__PURE__*/React.createElement("div", {
         key: c.id,
         style: { display: "flex", alignItems: "center", padding: "8px 14px", borderBottom: "0.5px solid var(--color-border-tertiary)", gap: 10, cursor: onSeleccionarCliente ? "pointer" : "default" },
@@ -592,20 +591,25 @@ function Resumen({
           style: { display: "flex", alignItems: "center", padding: "8px 14px", gap: 10, borderTop: "1px dashed var(--color-border-tertiary)" }
         }, /*#__PURE__*/React.createElement("span", { style: { flex: 1, fontSize: 12, color: "var(--color-text-secondary)" } }, "Menos compra: ", d.menosCompraDia.nombre), /*#__PURE__*/React.createElement("span", { style: { fontSize: 12, color: "var(--color-text-danger)" } }, fmt(d.menosCompraDia.total))));
       }
-      hijosDetalle.push(/*#__PURE__*/React.createElement("div", {
-        key: "rkCard",
+      hijosDetalle.push(/*#__PURE__*/React.createElement("details", { key: "rkDet" }, /*#__PURE__*/React.createElement("summary", {
+        style: { cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }
+      }, /*#__PURE__*/React.createElement("span", { style: s.sectionTitle }, "Ranking de clientes · ", diaDetalleSel), /*#__PURE__*/React.createElement("span", {
+        style: { fontSize: 11, color: "var(--color-text-tertiary)", paddingRight: 14 }
+      }, "▾")), /*#__PURE__*/React.createElement("div", {
         style: { ...s.card, margin: "0 0 8px", padding: 0, overflow: "hidden" }
-      }, filasRanking));
+      }, filasRanking)));
     }
     if (d.ultimasFechas.length > 0) {
-      hijosDetalle.push(/*#__PURE__*/React.createElement("span", { key: "ufTit", style: s.sectionTitle }, "Últimas fechas · ", diaDetalleSel));
-      hijosDetalle.push(/*#__PURE__*/React.createElement("div", {
-        key: "ufCard",
+      hijosDetalle.push(/*#__PURE__*/React.createElement("details", { key: "ufDet" }, /*#__PURE__*/React.createElement("summary", {
+        style: { cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }
+      }, /*#__PURE__*/React.createElement("span", { style: s.sectionTitle }, "Últimas fechas · ", diaDetalleSel), /*#__PURE__*/React.createElement("span", {
+        style: { fontSize: 11, color: "var(--color-text-tertiary)", paddingRight: 14 }
+      }, "▾")), /*#__PURE__*/React.createElement("div", {
         style: { ...s.card, margin: "0 0 8px", padding: 0, overflow: "hidden" }
       }, d.ultimasFechas.map((f, idx) => /*#__PURE__*/React.createElement("div", {
         key: f.fecha,
         style: { display: "flex", justifyContent: "space-between", padding: "7px 14px", borderBottom: idx < d.ultimasFechas.length - 1 ? "0.5px solid var(--color-border-tertiary)" : "none" }
-      }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 12, color: "var(--color-text-secondary)" } }, f.fecha.slice(8, 10), "/", f.fecha.slice(5, 7), "/", f.fecha.slice(0, 4)), /*#__PURE__*/React.createElement("span", { style: { fontSize: 12, color: "var(--color-text-primary)" } }, fmt(f.total))))));
+      }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 12, color: "var(--color-text-secondary)" } }, f.fecha.slice(8, 10), "/", f.fecha.slice(5, 7), "/", f.fecha.slice(0, 4)), /*#__PURE__*/React.createElement("span", { style: { fontSize: 12, color: "var(--color-text-primary)" } }, fmt(f.total)))))));
     }
     return /*#__PURE__*/React.createElement("div", {
       style: s.screen
