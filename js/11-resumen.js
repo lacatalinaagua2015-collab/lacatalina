@@ -57,6 +57,77 @@ function Resumen({
   const conDeuda = clientes.filter(c => c.saldo < 0);
   const conFavor = clientes.filter(c => c.saldo > 0);
 
+  // ── Promedios del período filtrado (pedido 2/1/2027) ───────────────────────
+  const ventasRealesFiltro = filtradas.filter(v => !v._esCobro && !v._esAjuste && !v._esCambio && !v._esMixtoTrans);
+  const diasConVentaFiltro = new Set(ventasRealesFiltro.map(v => v.fechaKey || (v.fecha || "").slice(0, 10)).filter(Boolean));
+  const clientesConVentaFiltro = new Set(ventasRealesFiltro.map(v => v.clienteId));
+  const promedioPorVenta = ventasRealesFiltro.length > 0 ? totalNeto / ventasRealesFiltro.length : 0;
+  const promedioPorDiaActivo = diasConVentaFiltro.size > 0 ? totalNeto / diasConVentaFiltro.size : 0;
+  const promedioPorClienteActivo = clientesConVentaFiltro.size > 0 ? totalNeto / clientesConVentaFiltro.size : 0;
+
+  // ── Mejor y peor mes, histórico completo (no depende del filtro activo) ───
+  const mesesHistoricoOrdenados = React.useMemo(() => {
+    const mapa = {};
+    ventas.forEach(v => {
+      if (v._esCobro || v._esAjuste || v._esCambio || v._esMixtoTrans) return;
+      const fk = (v.fechaKey || v.fecha || "").slice(0, 7);
+      if (!fk) return;
+      mapa[fk] = (mapa[fk] || 0) + (v.neto || 0);
+    });
+    return Object.entries(mapa).map(([mes, total]) => ({ mes, total })).sort((a, b) => a.mes.localeCompare(b.mes));
+  }, [ventas]);
+  const mejorMesHistorico = mesesHistoricoOrdenados.length > 0 ? mesesHistoricoOrdenados.reduce((a, b) => b.total > a.total ? b : a) : null;
+  const peorMesHistorico = mesesHistoricoOrdenados.length > 1 ? mesesHistoricoOrdenados.reduce((a, b) => b.total < a.total ? b : a) : null;
+
+  // ── Ventas por día de reparto (acá no hay "zona" geográfica: se organiza
+  // por día de la semana, así que esto cumple ese rol) ──────────────────────
+  const porDiaReparto = React.useMemo(() => {
+    const mapa = {};
+    DIAS.forEach(d => { mapa[d] = 0; });
+    ventas.forEach(v => {
+      if (v._esCobro || v._esAjuste || v._esCambio || v._esMixtoTrans || !v.dia) return;
+      mapa[v.dia] = (mapa[v.dia] || 0) + (v.neto || 0);
+    });
+    return DIAS.map(d => ({ dia: d, total: mapa[d] || 0 }));
+  }, [ventas]);
+  const maxPorDiaReparto = Math.max(1, ...porDiaReparto.map(d => d.total));
+
+  // ── Detalle de un día de reparto en particular (pedido 2/1/2027) ──────────
+  const [diaDetalleSel, setDiaDetalleSel] = React.useState(null);
+  function calcularDetalleDia(dia) {
+    const ventasDia = ventas.filter(v => v.dia === dia && !v._esCobro && !v._esAjuste && !v._esCambio && !v._esMixtoTrans);
+    const mesActualKey = new Date().toISOString().slice(0, 7);
+    const totalMesActual = ventasDia.filter(v => (v.fechaKey || v.fecha || "").slice(0, 7) === mesActualKey).reduce((a, v) => a + (v.neto || 0), 0);
+    const clientesActivos = clientes.filter(c => c.dia === dia && !c._retirado).length;
+    const promedioPorClienteDia = clientesActivos > 0 ? totalMesActual / clientesActivos : 0;
+    const porMesDia = {};
+    ventasDia.forEach(v => {
+      const fk = (v.fechaKey || v.fecha || "").slice(0, 7);
+      if (!fk) return;
+      porMesDia[fk] = (porMesDia[fk] || 0) + (v.neto || 0);
+    });
+    const mesesDia = Object.entries(porMesDia).map(([mes, total]) => ({ mes, total }));
+    const mejorMesDia = mesesDia.length > 0 ? mesesDia.reduce((a, b) => b.total > a.total ? b : a) : null;
+    const peorMesDia = mesesDia.length > 1 ? mesesDia.reduce((a, b) => b.total < a.total ? b : a) : null;
+    const mapaCli = {};
+    ventasDia.forEach(v => {
+      if (!mapaCli[v.clienteId]) mapaCli[v.clienteId] = { id: v.clienteId, nombre: v.cliente, total: 0, compras: 0, dia: dia };
+      mapaCli[v.clienteId].total += v.neto || 0;
+      mapaCli[v.clienteId].compras += 1;
+    });
+    const rankArr = Object.values(mapaCli).sort((a, b) => b.total - a.total);
+    const top10Dia = rankArr.slice(0, 10);
+    const menosCompraDia = rankArr.length > 1 ? rankArr[rankArr.length - 1] : null;
+    const porFecha = {};
+    ventasDia.forEach(v => {
+      const fk = v.fechaKey || (v.fecha || "").slice(0, 10);
+      if (!fk) return;
+      porFecha[fk] = (porFecha[fk] || 0) + (v.neto || 0);
+    });
+    const ultimasFechas = Object.entries(porFecha).map(([fecha, total]) => ({ fecha, total })).sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 8);
+    return { totalMesActual, clientesActivos, promedioPorClienteDia, mejorMesDia, peorMesDia, top10Dia, menosCompraDia, ultimasFechas };
+  }
+
   // ── Ranking de clientes por volumen ──────────────────────────────────────
   const rankingClientes = React.useMemo(() => {
     const mapa = {};
@@ -71,6 +142,16 @@ function Resumen({
       mapa[v.clienteId].compras += 1;
     });
     return Object.values(mapa).sort((a, b) => b.total - a.total).slice(0, 10);
+  }, [filtradas]);
+  const clienteMenosCompra = React.useMemo(() => {
+    const mapa = {};
+    filtradas.filter(v => !v._esCobro && !v._esAjuste && !v._esCambio).forEach(v => {
+      if (!mapa[v.clienteId]) mapa[v.clienteId] = { id: v.clienteId, nombre: v.cliente, total: 0, compras: 0, dia: v.dia };
+      mapa[v.clienteId].total += v.neto || 0;
+      mapa[v.clienteId].compras += 1;
+    });
+    const arr = Object.values(mapa);
+    return arr.length > 1 ? arr.reduce((a, b) => b.total < a.total ? b : a) : null;
   }, [filtradas]);
 
   // ── Día por día del mes seleccionado (pedido: ventas/contado/fiado/
